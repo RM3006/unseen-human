@@ -102,7 +102,7 @@ class TypographyTokens:
 class SpacingTokens:
     """4px and 8px spacing scale plus centered editorial width and density ceilings."""
 
-    page_pad_top_px: int = 24
+    page_pad_top_px: int = 72
     page_pad_x_css: str = "clamp(24px, 4vw, 56px)"
     content_max_width_px: int = 1260
     prose_max_width_px: int = 720
