@@ -1,4 +1,4 @@
-# Protein Atlas v2 — Finalized Revamp Plan (Option A: Optimized Streamlit Workbench)
+# Unseen Human v2 — Finalized Revamp Plan (Option A: Optimized Streamlit Workbench)
 
 ## 0. Locked Architecture Decisions
 
@@ -89,11 +89,11 @@ flowchart LR
   1. Confirm default-jurisdiction R2 bucket for R2 Data Catalog (`atlas-bronze-iceberg` or existing `atlas-raw` if default jurisdiction).
   2. Provision R2 API token with both **R2 Storage** + **R2 Data Catalog** scopes.
   3. Run a minimal smoke test verifying `PyIceberg` writes to R2 Data Catalog and both **local DuckDB 1.5.2** and **MotherDuck** can read the Iceberg table via `ATTACH ... TYPE ICEBERG`. *(Fallback if MotherDuck's server-side Iceberg REST attach has restrictions: Dagster dbt step reads R2 Iceberg via local DuckDB into MotherDuck or reads Iceberg Parquet data files cleanly without losing Iceberg cataloging on Bronze.)*
-- Replace raw `r2.write_parquet(...)` overwrites in `pipelines/atlas/assets/ingest/` with an `IcebergResource` (`PyIceberg` REST catalog wrapper) writing atomic snapshots into `bronze.<source>` tables (storing release version as a metadata column/property so multi-release history lives in one logical table).
+- Replace raw `r2.write_parquet(...)` overwrites in `pipelines/unseen_human/assets/ingest/` with an `IcebergResource` (`PyIceberg` REST catalog wrapper) writing atomic snapshots into `bronze.<source>` tables (storing release version as a metadata column/property so multi-release history lives in one logical table).
 - Document clearly in `ARCHITECTURE.md` why Bronze uses Iceberg (snapshots, time travel, field-ID schema evolution) while Silver/Gold `MERGE` & `dbt snapshots` stay in MotherDuck (DuckDB Iceberg `MERGE INTO` / `ALTER TABLE` constraint).
 
 ### 4.2 Unified Dagster + dbt Orchestration
-- Integrate **`dagster-dbt`** (`@dbt_assets` reading `models/target/manifest.json`) in [definitions.py](../pipelines/atlas/definitions.py).
+- Integrate **`dagster-dbt`** (`@dbt_assets` reading `models/target/manifest.json`) in [definitions.py](../pipelines/unseen_human/definitions.py).
 - Strict acyclic dependency chain:
   1. `ingest/*` → R2 Iceberg Bronze (`bronze.*`).
   2. `dbt staging` → `stg_uniprot`, `stg_hpa_tissue`, `stg_ot_*`, `stg_chembl`, `stg_gnomad`, `stg_clinvar`, `stg_reactome`.
@@ -114,7 +114,7 @@ flowchart LR
   - `fact_protein_disease_evidence`: `(uniprot_accession, efo_id)` splitting `genetic_score`, `somatic_score`, `known_drug_score`, `functional_score`, `animal_model_score`, `rna_score`, `literature_score`, `pathway_score`.
   - `fact_variant`: `(uniprot_accession, protein_pos, ref_aa, alt_aa)` joining ClinVar significance + ESM-2 masked-marginal score.
   - `fact_pathway_membership`: `(uniprot_accession, reactome_id, pathway_name)`.
-  - **`mart_target_prioritization` & `mart_atlas_points`**: Pre-joined, pre-aggregated serving marts carrying **true uncapped counts** (`total_partners`, `total_diseases`, `total_drugs_phase3plus`, `nearest_drugged_neighbor_sim`) so Streamlit executes fast single-table reads.
+  - **`mart_target_prioritization` & `mart_map_points`**: Pre-joined, pre-aggregated serving marts carrying **true uncapped counts** (`total_partners`, `total_diseases`, `total_drugs_phase3plus`, `nearest_drugged_neighbor_sim`) so Streamlit executes fast single-table reads.
 - **dbt Model Contracts**: Enable `contract: enforced: true` on all Gold `dim_*`, `fact_*`, and `mart_*` models.
 - **OpenTofu IaC ([infra/main.tf](../infra/main.tf))**: Manage Bronze Iceberg bucket, Serving Parquet bucket (`atlas-serving`), lifecycle expiration policies, and R2 Data Catalog enablement.
 
@@ -125,7 +125,7 @@ flowchart LR
 1. **Transparent Target Priority Score**: User-adjustable weighted score per `(protein, disease)` combining Genetic Causality (OT genetic/somatic), Safety & Organ Specificity (HPA Tau + gnomAD LOEUF), and Tractability/White-Space.
 2. **ESM-2 Druggability Transfer (`mart_druggability_transfer`)**: Pure SQL over whitened `fact_protein_neighbor` (all-but-the-top PCs=3, `>= 0.70` whitened cosine, 77.8% raw same-Pfam precision) + full `pfam_ids` domain overlap + Phase 3+ non-withdrawn small-molecule `dim_drug` surfacing undrugged/early-clinical genetically supported disease targets.
 3. **ESM-2 Zero-Shot ClinVar Benchmark (`clinvar_esm2_scores` + `mart_variant_benchmark`)**: Offline Modal batch job (~10k–30k ClinVar missense variants across top disease genes; ~\$1–\$2 of \$30/mo free Modal credit) computing masked-marginal scores and global/per-gene **ROC-AUC & PR-AUC**.
-4. **Structured LLM Outputs + Faithfulness Eval**: Refactor [rewrites.py](../pipelines/atlas/assets/llm/rewrites.py) to strict Tool Use / Structured Outputs (removing manual `{...}` slicing) + add `llm_rewrite_eval` verifying zero invented biological claims on a 200-protein stratified sample.
+4. **Structured LLM Outputs + Faithfulness Eval**: Refactor [rewrites.py](../pipelines/unseen_human/assets/llm/rewrites.py) to strict Tool Use / Structured Outputs (removing manual `{...}` slicing) + add `llm_rewrite_eval` verifying zero invented biological claims on a 200-protein stratified sample.
 
 ---
 
@@ -136,7 +136,7 @@ flowchart LR
 | Page | Workflow | Key Components & Scientific Guardrails |
 |---|---|---|
 | **1. Target Discovery** *(Default)* | Select Disease / multi-label Therapeutic Area (`list_contains(therapeutic_areas, ...)`) or Organ → tune weights → rank & compare targets. | `@st.fragment` filter bar; direct-association caption; NULL-renormalized composite score rounded to 2 decimals; Human Genetics (`genetic_score + somatic_score`) vs. Overall toggle; `Constraint / Safety (LOEUF + OT Safety)` clipped `[0, 1.5]` with oncology caveat; `top_tissue` + vital-organ warning next to `Tau`; 3-way clinical filter (`All` \| `No Approved/Ph3+` \| `No Clinical Drug` via `total_drugs_any_phase`) with tooltip noting `total_drugs_phase3plus` includes historical withdrawn Phase 3+ agents; `ab_tractability_tier` as authoritative antibody-accessibility filter (with HPA cell-line IF coverage tooltip on `subcellular_compartment`); any `nearest_drugged_neighbor_sim` threshold/badge calibrated to whitened scale (`>= 0.70`, `p50=0.628`, never legacy `0.85`); `top_action_type` column + GoF/LoF directionality banner; side-by-side 2-target comparison; CSV export. |
-| **2. Proteome Atlas (20k Map)** | Explore all 20,431 proteins in ESM-2 UMAP space front-and-center. | Dynamic **Color-By** selector (Family, Tiered `sm_tractability_tier`/`ab_tractability_tier`, Clinical Phase, Tau Specificity, gnomAD LOEUF, 29 Top-Level Reactome Pathways, Subcellular Compartment with HPA cell-line IF coverage tooltip); neutral gray for `NULL` `LOEUF`/`Tau`; **lasso/box select** cluster summary using **fold-enrichment vs. proteome background (`n >= 3`)** rather than raw counts; UMAP sequence-similarity & `11.3%` truncation (`was_truncated`) disclosure. |
+| **2. Proteome Map (20k Map)** | Explore all 20,431 proteins in ESM-2 UMAP space front-and-center. | Dynamic **Color-By** selector (Family, Tiered `sm_tractability_tier`/`ab_tractability_tier`, Clinical Phase, Tau Specificity, gnomAD LOEUF, 29 Top-Level Reactome Pathways, Subcellular Compartment with HPA cell-line IF coverage tooltip); neutral gray for `NULL` `LOEUF`/`Tau`; **lasso/box select** cluster summary using **fold-enrichment vs. proteome background (`n >= 3`)** rather than raw counts; UMAP sequence-similarity & `11.3%` truncation (`was_truncated`) disclosure. |
 | **3. Target Deep-Dive** | Full scientific dossier for any protein (`?accession=...`). | UniProt `function_raw` primary + expandable `"Plain-English AI Summary (93% audited)"`; true uncapped KPI strip; `ab_tractability_tier` as primary antibody-accessibility badge with HPA cell-line IF tooltip on `subcellular_compartment`; **3D AlphaFold viewer** (`py3Dmol` fetching `.cif` client-side, apo/precursor/`pLDDT != druggability` caption, experimental `pdb_count` badge, toggle pLDDT vs. ClinVar Pathogenic red / Benign blue with `review_stars >= 1` filter & `esm2_llr` hotspot table); **HPA Bulk mRNA (`nTPM`) chart** with `1.0 nTPM` detection-floor line & secreted badge; **STRING Functional Association Network** label + Physical-Only toggle (`is_physical_interaction`) + partner degree; **ChEMBL panel** faceted by `standard_type` (`IC50`/`Ki`/`Kd`/`EC50`) and `assay_type` (`Binding`/`Functional`), defaulting to clinical drugs with probe toggle (`assay_count >= 2`, `n_active_targets` selectivity, `median_pchembl`, `median_value_nm`), prominent `has_been_withdrawn`/`has_black_box_warning` badges, and `fact_target_safety` liability table; full separated **8-Channel Evidence Breakdown**; 1D **ClinVar + ESM-2 LLR** primary sequence track with Kyte-Doolittle/MW/pI in a collapsed `"Precursor Biophysical Reference"` expander. |
 | **4. AI Lab & Release Tracker** | Inspect ML rigor and multi-release DE history live in the app. | **Whitened ESM-2 Druggability Transfer** explorer framed as sequence-homology hypothesis generator (whitened `>= 0.70` / `p50=0.628` PCA-whitening tooltip, `shared_pfam_ids` column, pseudokinase, catalytic-vs-adaptor SH2 domain `PF00017`, and LoF/GoF caveats; `Undrugged` default; `was_truncated` badge; display `neighbor_drug_pchembl` with its explicit `neighbor_drug_pchembl_type` endpoint); **ClinVar benchmark** showing `global_2star_plus` (`n=28,000`) + `macro_per_gene_mean`/`median` (140 genes) + per-gene scatter + non-clinical disclaimer; **Release Tracker** built on `mart_release_diff` (material disease evidence shifts `|Δ| >= 0.15` + epoch-safe `25.09 -> 25.12` `known_drug` drug phase changes discovered dynamically from `mart_release_diff` + explicit `26.03 clinical_target` schema migration callout); honest **LLM Faithfulness Audit Card** from `mart_llm_eval_summary` (`93%` faithfulness, same-model judge caveat, real failure examples). |
 
@@ -154,7 +154,7 @@ flowchart LR
 1. Preflight smoke test: R2 Data Catalog bucket jurisdiction, dual-scope API token, `PyIceberg` write + DuckDB/MotherDuck read verification.
 2. Expand [infra/main.tf](../infra/main.tf) (Bronze Iceberg bucket, Serving bucket, lifecycle rules).
 3. Implement `IcebergResource` (`PyIceberg`) and migrate existing ingest assets (`uniprot`, `string`, `hpa`, `opentargets`) to Bronze Iceberg tables while keeping `--target ci` Parquet fixtures working via `on-run-start` views.
-4. Integrate `dagster-dbt` in [definitions.py](../pipelines/atlas/definitions.py), break the circular DAG (`stg_uniprot` → ML/LLM → Gold), wire explicit `deps`, and add `AssetChecks` + dbt model contracts.
+4. Integrate `dagster-dbt` in [definitions.py](../pipelines/unseen_human/definitions.py), break the circular DAG (`stg_uniprot` → ML/LLM → Gold), wire explicit `deps`, and add `AssetChecks` + dbt model contracts.
 5. Build `export_serving_marts` asset + refactor [apps/ui/data.py](../apps/ui/data.py) to support R2 Parquet + in-process DuckDB serving (plus `DATA_BACKEND=motherduck` toggle).
 6. Fix the unimplemented live-sequence claim in [README.md](../README.md#L29).
 
@@ -163,13 +163,13 @@ flowchart LR
 2. Ingest **gnomAD v4**, **Reactome**, and **Open Targets** `tractability`, `safetyLiabilities`, `drug_mechanism_of_action`, `association_by_datasource_direct`, `disease.parents` (recursive CTE for `therapeutic_area`).
 3. Ingest **ChEMBL filtered human bioactivity** (`fact_bioactivity`, `dim_protein.chembl_target_id`).
 4. Ingest 2+ historical Open Targets releases (`25.03`, `25.09`, `26.03`) into Iceberg Bronze snapshots and build **`dbt snapshots`** (`snap_drug_target_phase`, `snap_disease_evidence`).
-5. Build `mart_target_prioritization` and `mart_atlas_points` (eliminating all `CAST(NULL AS VARCHAR)` columns and capped KPI bugs).
+5. Build `mart_target_prioritization` and `mart_map_points` (eliminating all `CAST(NULL AS VARCHAR)` columns and capped KPI bugs).
 
 ### Phase 3 — Applied AI & Bioinformatics Modeling
 1. Ingest **ClinVar** GRCh38 missense variants (`fact_variant`).
 2. Run batch **ESM-2 zero-shot masked-marginal scoring** on Modal (within free \$30/mo credit) and build `mart_variant_benchmark` (ROC-AUC / PR-AUC).
 3. Build `mart_druggability_transfer` (ESM-2 undrugged-neighbor discovery).
-4. Upgrade [rewrites.py](../pipelines/atlas/assets/llm/rewrites.py) to structured outputs + add `llm_rewrite_eval` faithfulness check.
+4. Upgrade [rewrites.py](../pipelines/unseen_human/assets/llm/rewrites.py) to structured outputs + add `llm_rewrite_eval` faithfulness check.
 
 ### Phase 4 — Streamlit Multi-Page Workbench Overhaul
 1. Refactor [apps/ui/app.py](../apps/ui/app.py) into `st.navigation` pages (`discover.py`, `atlas.py`, `target.py`, `ai_lab.py`) + modular components + `@st.fragment`, enforcing every scientific guardrail locked in Section 6 above.
@@ -179,7 +179,7 @@ flowchart LR
 ### Phase 5 — Operational Polish & Portfolio Packaging
 1. Add GitHub Actions upstream release-detection workflow.
 2. Verify Streamlit Community Cloud deployment (boot time, RAM headroom, deep links, empty states).
-3. Publish updated dbt docs site and refresh `README.md`, `ARCHITECTURE.md`, and `docs/protein_atlas_data_source_manifest.md` with real benchmark metrics.
+3. Publish updated dbt docs site and refresh `README.md`, `ARCHITECTURE.md`, and `docs/data_source_manifest.md` with real benchmark metrics.
 
 ---
 

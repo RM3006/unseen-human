@@ -1,6 +1,6 @@
-name: atlas
+name: unseen_human
 version: '1.0.0'
-profile: atlas
+profile: unseen_human
 config-version: 2
 
 model-paths: ["staging", "marts"]
@@ -29,7 +29,7 @@ vars:
   chembl_version: "37"
 
 models:
-  atlas:
+  unseen_human:
     +materialized: view
 
 # Views in CI/docs point at local Parquet fixtures; dev reads synced MotherDuck bronze.* tables.

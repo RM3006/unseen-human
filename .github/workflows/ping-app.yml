@@ -29,8 +29,8 @@ jobs:
           python - <<'EOF'
           from playwright.sync_api import sync_playwright, TimeoutError as PWTimeout
 
-          APP_URL = "https://human-protein-atlas-cqhrelt2uatfzhyt54udys.streamlit.app/"
-          EXPECTED_TITLE = "Protein Atlas"  # set by st.set_page_config in app.py
+          APP_URL = "https://unseen-human.streamlit.app/"
+          EXPECTED_TITLE = "Unseen Human"  # set by st.set_page_config in app.py
 
           with sync_playwright() as p:
               browser = p.chromium.launch()

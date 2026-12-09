@@ -1,6 +1,6 @@
-# ARCHITECTURE.md — Protein Atlas
+# ARCHITECTURE.md — Unseen Human
 
-This document explains **how** the atlas is built and **why** it's built that way. For
+This document explains **how** Unseen Human is built and **why** it's built that way. For
 **what** it does, see [README.md](./README.md); for the active v2 revamp plan, see
 [docs/v2_revamp_plan.md](./docs/v2_revamp_plan.md).
 
@@ -13,7 +13,7 @@ This document explains **how** the atlas is built and **why** it's built that wa
 
 ## 1. System topology — end-to-end data lifecycle
 
-The atlas is a unified batch lakehouse (`ingest → Iceberg Bronze → MotherDuck Silver/Gold → R2 Serving Parquet`). There is no live request path from a public source or from the public Streamlit UI to MotherDuck — every hop up to serving export runs offline, and public visitors query pre-sorted Parquet files loaded into an in-process read-only DuckDB engine.
+Unseen Human is a unified batch lakehouse (`ingest → Iceberg Bronze → MotherDuck Silver/Gold → R2 Serving Parquet`). There is no live request path from a public source or from the public Streamlit UI to MotherDuck — every hop up to serving export runs offline, and public visitors query pre-sorted Parquet files loaded into an in-process read-only DuckDB engine.
 
 ```
 Public sources                Bronze (R2 Iceberg)         Warehouse (MotherDuck)
@@ -56,7 +56,7 @@ MotherDuck Gold marts (21 tables) ─export_serving_marts→ r2://atlas-serving/
 | Warehouse → Serving R2 | `export_serving_marts` writes 16 pre-sorted ZSTD Parquet files plus `manifest.json` (`total_bytes`, per-table SHA-256) via `R2Resource` (`boto3`, `region="auto"`) to `r2://atlas-serving/v2/`, dropping the 1280-dim `embedding[]` array from `v2/fact_embedding.parquet` |
 | Streamlit UI → Serving / Dev | `apps/ui/data.py:connect_serving` downloads `v2/*.parquet` to an ephemeral local cache (`download_serving_parquets`) and registers read-only views in in-process DuckDB (`memory_limit='400MB'`, `threads=2`) queried via per-call `conn.cursor()` — or switches to MotherDuck when `DATA_BACKEND=motherduck` |
 
-**Orchestration**: Self-hosted OSS Dagster (`pipelines/atlas/definitions.py`) binds `R2Resource` (`r2`, `r2_serving`), `IcebergResource` (`iceberg`), and `DbtCliResource` (`dbt`), wiring all `ingest`, `bronze_sync`, `@dbt_assets`, `ml`, `llm`, and `export_serving_marts` assets into one acyclic graph alongside `AssetChecks` (`pipelines/atlas/assets/checks.py`) and `upstream_release_sensor` (`pipelines/atlas/sensors.py`).
+**Orchestration**: Self-hosted OSS Dagster (`pipelines/unseen_human/definitions.py`) binds `R2Resource` (`r2`, `r2_serving`), `IcebergResource` (`iceberg`), and `DbtCliResource` (`dbt`), wiring all `ingest`, `bronze_sync`, `@dbt_assets`, `ml`, `llm`, and `export_serving_marts` assets into one acyclic graph alongside `AssetChecks` (`pipelines/unseen_human/assets/checks.py`) and `upstream_release_sensor` (`pipelines/unseen_human/sensors.py`).
 
 ---
 
@@ -65,16 +65,16 @@ MotherDuck Gold marts (21 tables) ─export_serving_marts→ r2://atlas-serving/
 | Path | Domain |
 |---|---|
 | `infra/` | OpenTofu (`main.tf`/`providers.tf`/`variables.tf`/`outputs.tf`). Provisions `atlas-raw` (AWS S3-compatible provider) plus Cloudflare-provider `atlas-bronze-iceberg` (default jurisdiction + Basin Catalog + 7-day multipart cleanup) and `atlas-serving`. |
-| `pipelines/atlas/assets/ingest/` | 1 asset per dataset: `uniprot.py`, `string.py`, `hpa.py` (`hpa_proteome_raw`, `hpa_tissue_consensus_raw`), `gnomad.py`, `reactome.py`, `clinvar.py` (`clinvar_variants_raw`), `chembl.py` (`chembl_targets_raw`, `chembl_bioactivity_raw`), `opentargets.py` (`ot_targets_raw`, `ot_diseases_raw`, `ot_associations_raw`, `ot_associations_datasource_raw`, `ot_drugs_raw`, `ot_drug_molecules_raw`, `ot_drug_moa_raw`, `ot_associations_history_raw`, `ot_drug_phase_history_raw`). |
-| `pipelines/atlas/assets/warehouse/` | `bronze_sync.py` (17 Iceberg → MotherDuck bridge assets), `dbt_assets.py` (`@dbt_assets` + `AtlasDbtTranslator` connecting `bronze.llm_rewrites`, `bronze.llm_rewrite_eval`, and `ml.*`), `serving_export.py` (`export_serving_marts`). |
-| `pipelines/atlas/assets/checks.py` | Dagster `AssetChecks`: 19 Iceberg snapshot checks plus `check_dim_protein_quality_gate`, `check_fact_protein_disease_mapping_coverage`, and `check_esm2_clinvar_benchmark_auroc`. |
-| `pipelines/atlas/assets/ml/` | `embeddings.py` (ESM-2 `t33_650M` + UMAP → `ml.fact_embedding`), `neighbors.py` (top-20 exact cosine neighbors → `ml.fact_protein_neighbor`), `clinvar_scoring.py` (28k stratified ClinVar cohort → `ml.fact_variant_esm2_score`), `modal_esm2.py` (GPU container app with `embed_batch` + `score_variants_batch`, excluded from local Pyright). |
-| `pipelines/atlas/assets/llm/` | `rewrites.py` (`claude-haiku-5-5` Batch API + forced Tool Use → `bronze.llm_rewrites`), `eval_rewrites.py` (200-protein deterministic + entailment audit → `bronze.llm_rewrite_eval`). |
-| `pipelines/atlas/resources/` | `iceberg.py` (`IcebergResource` PyIceberg `RestCatalog` wrapper), `r2.py` (`R2Resource` boto3 wrapper), `http.py` (shared streaming `IterBytesIO`). |
-| `pipelines/atlas/sensors.py` | `upstream_release_sensor` monitoring UniProt `x-uniprot-release` header and Open Targets EBI FTP directory releases. |
+| `pipelines/unseen_human/assets/ingest/` | 1 asset per dataset: `uniprot.py`, `string.py`, `hpa.py` (`hpa_proteome_raw`, `hpa_tissue_consensus_raw`), `gnomad.py`, `reactome.py`, `clinvar.py` (`clinvar_variants_raw`), `chembl.py` (`chembl_targets_raw`, `chembl_bioactivity_raw`), `opentargets.py` (`ot_targets_raw`, `ot_diseases_raw`, `ot_associations_raw`, `ot_associations_datasource_raw`, `ot_drugs_raw`, `ot_drug_molecules_raw`, `ot_drug_moa_raw`, `ot_associations_history_raw`, `ot_drug_phase_history_raw`). |
+| `pipelines/unseen_human/assets/warehouse/` | `bronze_sync.py` (17 Iceberg → MotherDuck bridge assets), `dbt_assets.py` (`@dbt_assets` + `UnseenHumanDbtTranslator` connecting `bronze.llm_rewrites`, `bronze.llm_rewrite_eval`, and `ml.*`), `serving_export.py` (`export_serving_marts`). |
+| `pipelines/unseen_human/assets/checks.py` | Dagster `AssetChecks`: 19 Iceberg snapshot checks plus `check_dim_protein_quality_gate`, `check_fact_protein_disease_mapping_coverage`, and `check_esm2_clinvar_benchmark_auroc`. |
+| `pipelines/unseen_human/assets/ml/` | `embeddings.py` (ESM-2 `t33_650M` + UMAP → `ml.fact_embedding`), `neighbors.py` (top-20 exact cosine neighbors → `ml.fact_protein_neighbor`), `clinvar_scoring.py` (28k stratified ClinVar cohort → `ml.fact_variant_esm2_score`), `modal_esm2.py` (GPU container app with `embed_batch` + `score_variants_batch`, excluded from local Pyright). |
+| `pipelines/unseen_human/assets/llm/` | `rewrites.py` (`claude-haiku-5-5` Batch API + forced Tool Use → `bronze.llm_rewrites`), `eval_rewrites.py` (200-protein deterministic + entailment audit → `bronze.llm_rewrite_eval`). |
+| `pipelines/unseen_human/resources/` | `iceberg.py` (`IcebergResource` PyIceberg `RestCatalog` wrapper), `r2.py` (`R2Resource` boto3 wrapper), `http.py` (shared streaming `IterBytesIO`). |
+| `pipelines/unseen_human/sensors.py` | `upstream_release_sensor` monitoring UniProt `x-uniprot-release` header and Open Targets EBI FTP directory releases. |
 | `models/staging/` | 20 Silver views (`stg_*`), each reading `{{ source('bronze', ...) }}` and backed by MotherDuck tables in `dev` or zero-row Parquet fixtures in `ci`/`docs` (`on-run-start` views). |
 | `models/snapshots/` | SCD Type 2 snapshots tracking changes across historical Open Targets releases (`25.03` → `25.09` → `26.03`): `snap_drug_target_phase.sql` and `snap_disease_evidence.sql`. |
-| `models/marts/` | 18 contract-enforced (`contract: enforced: true`) Gold tables: dimensions (`dim_protein`, `dim_disease`, `dim_drug`), facts (`fact_protein_tissue`, `fact_interaction`, `fact_protein_disease`, `fact_protein_disease_evidence`, `fact_protein_aa_composition`, `fact_drug_target_disease`, `fact_bioactivity`, `fact_pathway_membership`, `fact_variant`), and pre-joined serving marts (`mart_target_prioritization`, `mart_atlas_points`, `mart_variant_benchmark`, `mart_variant_benchmark_curves`, `mart_druggability_transfer`, `mart_llm_eval_summary`). All cross-source joins use `uniprot_accession`. |
+| `models/marts/` | 18 contract-enforced (`contract: enforced: true`) Gold tables: dimensions (`dim_protein`, `dim_disease`, `dim_drug`), facts (`fact_protein_tissue`, `fact_interaction`, `fact_protein_disease`, `fact_protein_disease_evidence`, `fact_protein_aa_composition`, `fact_drug_target_disease`, `fact_bioactivity`, `fact_pathway_membership`, `fact_variant`), and pre-joined serving marts (`mart_target_prioritization`, `mart_map_points`, `mart_variant_benchmark`, `mart_variant_benchmark_curves`, `mart_druggability_transfer`, `mart_llm_eval_summary`). All cross-source joins use `uniprot_accession`. |
 | `models/seeds/` | `seed_amino_acids.csv` (20-row glossary), `dim_protein_editorial.csv` (100 curated narratives), `family_group_map.csv` (protein-family buckets for UMAP coloring). |
 | `models/analyses/protein_story_card.sql` | Canonical single-protein story-card query (`LIST(STRUCT(...))` nesting), compiled/validated in dbt without materialization; `apps/ui/data.py`'s `STORY_CARD_SQL` mirrors this shape. |
 | `models/tests/` & `_unit_tests.yml` | Singular real-data assertions and dbt unit tests covering grain, range, uniqueness, Tau specificity, recursive EFO lineage, and evidence joins. |
@@ -97,7 +97,7 @@ MotherDuck Gold marts (21 tables) ─export_serving_marts→ r2://atlas-serving/
 - **Why**: Eliminates MotherDuck cold-start wake-up failures and keeps public visitor compute at **0 MotherDuck hours/month** while staying safely under Streamlit Cloud's 1 GB RAM limit. Projecting `fact_embedding` in `v2/fact_embedding.parquet` to `(uniprot_accession, umap_x, umap_y)` drops the 92 MB 1280-dim float vector from the UI download because nearest neighbors are precomputed in `fact_protein_neighbor`.
 
 ### Acyclic `dagster-dbt` graph (`stg_uniprot` → ML/LLM → Gold marts)
-- **Used**: `protein_embeddings`, `protein_neighbors`, and `protein_llm_rewrites` sit downstream of `stg_uniprot` (and `AtlasDbtTranslator` routes `bronze.llm_rewrites`, `ml.fact_embedding`, and `ml.fact_protein_neighbor` back into `atlas_dbt_assets`), feeding Gold models (`dim_protein`, `mart_target_prioritization`, `mart_atlas_points`) inside one unified graph.
+- **Used**: `protein_embeddings`, `protein_neighbors`, and `protein_llm_rewrites` sit downstream of `stg_uniprot` (and `UnseenHumanDbtTranslator` routes `bronze.llm_rewrites`, `ml.fact_embedding`, and `ml.fact_protein_neighbor` back into `unseen_human_dbt_assets`), feeding Gold models (`dim_protein`, `mart_target_prioritization`, `mart_map_points`) inside one unified graph.
 - **Considered**: Keeping ML/LLM reading Gold `dim_protein` and executing dbt outside Dagster.
 - **Why**: Reading `dim_protein` created a cycle because `dim_protein` itself consumes LLM rewrites (`function_friendly`, `tagline`) and Gold marts consume `ml.fact_embedding` / `ml.fact_protein_neighbor`. Moving ML/LLM inputs upstream to `stg_uniprot` keeps the entire build reproducible in a single Dagster run.
 
@@ -131,7 +131,7 @@ MotherDuck Gold marts (21 tables) ─export_serving_marts→ r2://atlas-serving/
 
 ## 4. Technical constraints and boundaries
 
-- **Dataset ceiling**: UniProt ingest is filtered to `reviewed:true AND organism_id:9606` (**20,429** live rows in `dim_protein` as of `2026_01` after `20,431` in initial v1 load; **20,428** rows in `mart_atlas_points` joined to `ml.fact_embedding`). Downstream joins remain bounded by reviewed human UniProt accessions.
+- **Dataset ceiling**: UniProt ingest is filtered to `reviewed:true AND organism_id:9606` (**20,429** live rows in `dim_protein` as of `2026_01` after `20,431` in initial v1 load; **20,428** rows in `mart_map_points` joined to `ml.fact_embedding`). Downstream joins remain bounded by reviewed human UniProt accessions.
 - **Verified Phase 2–3 volumes & benchmarks**:
   - `dim_protein`: `20,429` (`chembl_target_id`: `6,244`, `loeuf_score`/`pli_score`: `17,608`, `tissue_specificity_tau`: `18,970`, `top_tissue`: `19,247` non-null)
   - `dim_disease`: `47,030` (`47,030` non-null `therapeutic_area` and `ontology_depth`)

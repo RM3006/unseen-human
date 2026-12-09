@@ -10,7 +10,7 @@
 -- symmetrically (A-B and B-A); separately, paralogous gene families (histones,
 -- HLA, ...) have many distinct gene copies that UniProt canonicalizes to a
 -- SINGLE accession (e.g. P62805/Histone H4 resolves from 14 distinct Ensembl
--- genes). Both effects collapse onto the atlas's protein-level identity, so the
+-- genes). Both effects collapse onto the project's protein-level identity, so the
 -- raw resolved data contains symmetric duplicates, near-duplicate pairs scored
 -- from different paralog copies, and "X interacts with X" self-loops that are
 -- artifacts of canonicalization rather than real self-interactions. We

@@ -52,7 +52,7 @@ def ring_positions(n: int, radius: float, start_angle: float = -90.0) -> list[tu
     ]
 
 
-# Stable colors for the atlas legend. The dominant, low-information buckets
+# Stable colors for the 2D map legend. The dominant, low-information buckets
 # (Intracellular, Unclassified) are muted greys so they don't visually swamp the map;
 # the specific functional families get saturated colors that pop.
 FAMILY_COLORS: dict[str, str] = {
@@ -83,7 +83,7 @@ NEIGHBORS_HELP_CAPTION = (
     "a different idea from “who it talks to” (physical interaction partners)."
 )
 
-ATLAS_INSIGHT = (
+MAP_INSIGHT = (
     "Each dot is one human protein. An AI model read all ~20,000 protein sequences and "
     "placed look-alikes near each other — nobody gave it the labels. Distance is "
     "relative: there are no units on the axes."
@@ -127,7 +127,7 @@ def neighbor_metric_label(similarity: float | None, sequence_length: int | None)
 
 
 def hover_counts_label(disease_count: int, drug_count: int) -> str:
-    """Format the atlas-point hover line: 'N linked pathology/-ies · N targeting drug(s)'."""
+    """Format the uh-point hover line: 'N linked pathology/-ies · N targeting drug(s)'."""
     disease_word = "pathology" if disease_count == 1 else "pathologies"
     drug_word = "drug" if drug_count == 1 else "drugs"
     return f"{disease_count} linked {disease_word} · {drug_count} targeting {drug_word}"

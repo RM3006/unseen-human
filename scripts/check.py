@@ -69,7 +69,7 @@ STEPS: tuple[CheckStep, ...] = (
 def _parse_args(argv: list[str]) -> argparse.Namespace:
     """Parse CLI flags controlling which verification groups execute."""
     parser = argparse.ArgumentParser(
-        description="Run the Protein Atlas local and CI verification gate."
+        description="Run the Unseen Human local and CI verification gate."
     )
     parser.add_argument("--py", action="store_true", help="Run only Python checks.")
     parser.add_argument("--dbt", action="store_true", help="Run only dbt CI checks.")

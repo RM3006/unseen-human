@@ -4,7 +4,7 @@ seeds:
   - name: dim_protein_editorial
     description: >
       Hand-curated editorial content for the top 100 famous human proteins.
-      tagline and function_friendly are authored in docs/protein_atlas_curation_list.md.
+      tagline and function_friendly are authored in docs/curation_list.md.
       Generate this file by running: uv run python scripts/generate_editorial_seed.py
     config:
       column_types:
@@ -23,7 +23,7 @@ seeds:
         tests:
           - not_null
       - name: function_friendly
-        description: "Plain-English narrative; authored in docs/protein_atlas_curation_list.md."
+        description: "Plain-English narrative; authored in docs/curation_list.md."
       - name: is_curated
         description: "Always TRUE for seed entries."
         tests:
@@ -81,7 +81,7 @@ seeds:
   - name: family_group_map
     description: >
       Priority-ordered mapping from HPA protein_class tokens to coarse family_group
-      buckets used as the atlas map color dimension. A protein's protein_class string
+      buckets used as the 2D map color dimension. A protein's protein_class string
       is comma-multi-label; dim_protein explodes it and picks the lowest-priority
       (most specific functional family) match, so e.g. Enzymes wins over the generic
       Predicted intracellular/membrane/secreted localization tokens. Annotation-flag
@@ -99,7 +99,7 @@ seeds:
           - unique
           - not_null
       - name: family_group
-        description: "Coarse family bucket shown on the atlas legend."
+        description: "Coarse family bucket shown on the 2D map legend."
         tests:
           - not_null
       - name: priority

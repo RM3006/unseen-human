@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate models/seeds/dim_protein_editorial.csv from the top-100 curation list.
 
-Parses docs/protein_atlas_curation_list.md for Gene, Tagline, and Function_friendly,
+Parses docs/curation_list.md for Gene, Tagline, and Function_friendly,
 then queries MotherDuck's dim_protein to resolve gene symbols to UniProt accessions.
 The markdown file is the single source of truth — edit it, then re-run this script.
 
@@ -55,7 +55,7 @@ def _parse_curation_list(md_path: Path) -> list[tuple[str, str, str]]:
 def main() -> None:
     _load_env_local()
 
-    md_path = Path(__file__).resolve().parents[1] / "docs" / "protein_atlas_curation_list.md"
+    md_path = Path(__file__).resolve().parents[1] / "docs" / "curation_list.md"
     curated = _parse_curation_list(md_path)
     print(f"Parsed {len(curated)} entries from {md_path.name}")
 
