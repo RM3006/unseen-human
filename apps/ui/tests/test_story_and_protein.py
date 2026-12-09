@@ -59,11 +59,11 @@ INSERT INTO mart_target_prioritization VALUES
 ('Q99999','NOVEL1','Novel breast protein','Enzymes','EFO_0000305',
  'breast carcinoma','cancer or benign tumor',0.60,0.50,0.10,0,1,2,'INHIBITOR','liver');
 
-CREATE TABLE mart_atlas_points (
+CREATE TABLE mart_map_points (
     uniprot_accession VARCHAR, gene_symbol VARCHAR, protein_name VARCHAR,
     family_group VARCHAR, umap_x DOUBLE, umap_y DOUBLE, total_drugs_phase3plus INTEGER
 );
-INSERT INTO mart_atlas_points VALUES
+INSERT INTO mart_map_points VALUES
 ('P00533','EGFR','Epidermal growth factor receptor','Enzymes',1.0,2.0,1),
 ('P51587','BRCA2','Breast cancer type 2 susceptibility protein','Intracellular',-1.0,0.5,0),
 ('P04637','TP53','Cellular tumor antigen p53','Transcription factors',0.5,-1.5,0),

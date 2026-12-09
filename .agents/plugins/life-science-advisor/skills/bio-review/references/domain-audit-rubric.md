@@ -1,4 +1,4 @@
-# Life Science & Bioengineering Audit Rubric (Human Protein Atlas)
+# Life Science & Bioengineering Audit Rubric (Unseen Human)
 
 Project-specific domain pitfalls to verify when auditing pipelines, dbt models, ML benchmarks, scoring formulas, and UI views.
 

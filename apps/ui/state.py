@@ -11,7 +11,7 @@ import streamlit as st
 from apps.ui import data
 
 DEFAULT_ACCESSION: str = "P00533"
-_PAGES_KEY: str = "_atlas_nav_pages"
+_PAGES_KEY: str = "_uh_nav_pages"
 _ACCESSION_KEY: str = "selected_accession"
 
 

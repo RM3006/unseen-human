@@ -56,14 +56,14 @@ def test_list_proteins_returns_all(conn: duckdb.DuckDBPyConnection) -> None:
     assert {p["gene_symbol"] for p in proteins} == {"INS", "INSR", "IGF1R"}
 
 
-def test_atlas_returns_all_points(conn: duckdb.DuckDBPyConnection) -> None:
-    atlas = data.fetch_atlas(conn)
-    assert len(atlas["accession"]) == 3
-    assert len(atlas["umap_x"]) == len(atlas["accession"])
-    assert "Secreted" in atlas["family_group"]
+def test_map_returns_all_points(conn: duckdb.DuckDBPyConnection) -> None:
+    pts = data.fetch_map(conn)
+    assert len(pts["accession"]) == 3
+    assert len(pts["umap_x"]) == len(pts["accession"])
+    assert "Secreted" in pts["family_group"]
 
-    counts = zip(atlas["disease_count"], atlas["drug_count"], strict=True)
-    by_acc = dict(zip(atlas["accession"], counts, strict=True))
+    counts = zip(pts["disease_count"], pts["drug_count"], strict=True)
+    by_acc = dict(zip(pts["accession"], counts, strict=True))
     assert by_acc["P01308"] == (1, 0)  # INS: one linked disease, no drug (ligand)
     assert by_acc["P06213"] == (1, 1)  # INSR: one linked disease, one approved drug
     assert by_acc["P08069"] == (0, 0)  # IGF1R: no disease or drug links in the fixture

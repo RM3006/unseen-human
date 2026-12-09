@@ -11,7 +11,7 @@
 -- association score for the same disease, so a naive join fans out into
 -- duplicate (protein, disease) rows. We aggregate via MAX(overall_score) — the
 -- strongest evidence across paralogs for this protein identity — to align with
--- the atlas's protein-level grain without inventing or arbitrarily picking a
+-- the project's protein-level grain without inventing or arbitrarily picking a
 -- single paralog's score.
 --
 -- Score floor (HAVING overall_score >= 0.1): the OT association score is a

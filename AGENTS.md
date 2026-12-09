@@ -1,4 +1,4 @@
-# AGENTS.md — Protein Atlas
+# AGENTS.md — Unseen Human
 
 A $0/month Therapeutic Target Intelligence and Druggability Workbench covering all ~20,431 reviewed human proteins across UniProt, STRING, HPA, Open Targets, ChEMBL, gnomAD, ClinVar, Reactome, and AlphaFold DB.
 
@@ -20,7 +20,7 @@ A $0/month Therapeutic Target Intelligence and Druggability Workbench covering a
 ## Code Conventions
 
 - Python 3.11+, `uv`, `polars` (not `pandas`), `pathlib.Path` (not `os.path`), strict type hints on every signature.
-- Package import path is `atlas` (mapped from `pipelines/atlas/`). No `print` in production paths; use `from atlas.logging import logger`.
+- Package import path is `unseen_human` (mapped from `pipelines/unseen_human/`). No `print` in production paths; use `from unseen_human.logging import logger`.
 - Every Dagster asset has a fixture-based correctness test checking values (not just "runs without error") and a docstring stating (1) output, (2) dependencies, and (3) destination.
 - Keep `apps/ui/requirements.txt` version-synced with `pyproject.toml` for the UI package subset.
 
@@ -49,11 +49,11 @@ Use `uv run --no-sync python scripts/check.py` inside offline environments.
 |---|---|
 | Active v2 architecture, phases, and acceptance criteria | `docs/v2_revamp_plan.md` |
 | System topology and historical ADRs | `ARCHITECTURE.md` |
-| Source schemas, join keys, and refresh cadence | `docs/protein_atlas_data_source_manifest.md` |
-| Hand-curated 100-protein editorial list | `docs/protein_atlas_curation_list.md` |
+| Source schemas, join keys, and refresh cadence | `docs/data_source_manifest.md` |
+| Hand-curated 100-protein editorial list | `docs/curation_list.md` |
 | Locked v2 Streamlit UI design contract | `.agents/rules/ui-design.md` |
 
-Update `README.md`, `ARCHITECTURE.md`, and `docs/protein_atlas_data_source_manifest.md` at **phase milestones**, not on every commit.
+Update `README.md`, `ARCHITECTURE.md`, and `docs/data_source_manifest.md` at **phase milestones**, not on every commit.
 
 ## When Unsure
 

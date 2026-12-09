@@ -489,7 +489,7 @@ def _render_discovery_workbench(options: Mapping[str, Any]) -> None:
     sm_tier_choices: list[str] = options["sm_tiers"]
 
     # 1. Render ONE single high-contrast filter row plus a 'Filters & Weights' popover.
-    with st.container(key="atlas_filter_bar"):
+    with st.container(key="uh_filter_bar"):
         c_area, c_disease, c_status, c_search, c_more = st.columns(
             [1.75, 2.15, 2.35, 1.35, 1.35],
             vertical_alignment="bottom",
@@ -929,7 +929,7 @@ def _render_discovery_workbench(options: Mapping[str, Any]) -> None:
     bar_r.download_button(
         "Export CSV",
         data=scoring.targets_to_csv_bytes(ranked),
-        file_name=f"protein_atlas_{export_slug}.csv",
+        file_name=f"unseen_human_{export_slug}.csv",
         mime="text/csv",
         width="stretch",
     )

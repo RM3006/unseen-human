@@ -142,7 +142,7 @@ models:
           - not_null
       - name: family_group
         data_type: varchar
-        description: "Coarse family bucket for the atlas map color dimension."
+        description: "Coarse family bucket for the 2D map color dimension."
       - name: updated_at
         data_type: timestamp with time zone
         description: "Timestamp this row was built by dbt."
@@ -620,8 +620,8 @@ models:
       - name: nearest_drugged_neighbor_sim
         data_type: double
 
-  - name: mart_atlas_points
-    description: "Pre-joined Proteome Atlas UMAP serving mart with Color-By attributes."
+  - name: mart_map_points
+    description: "Pre-joined 2D UMAP serving mart with Color-By attributes."
     config:
       contract:
         enforced: true

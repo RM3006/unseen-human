@@ -301,7 +301,7 @@ def _render_protein_selector(current_acc: str) -> None:
     # 1. Sync featured pill highlight to current_acc before rendering so non-lead proteins stick.
     st.session_state["prot_lead_pills"] = acc_to_lead.get(current_acc)
 
-    with st.container(key="atlas_filter_bar"):
+    with st.container(key="uh_filter_bar"):
         c_pills, c_search, c_pick = st.columns([2.1, 1.5, 2.4], vertical_alignment="bottom")
 
         with c_pills:
@@ -438,7 +438,7 @@ def _render_step3_body_organs(accession: str, tissues: Sequence[Mapping[str, Any
                 "Moderate (10-50)",
                 n_mod,
                 n_mod / n_tis * 100.0,
-                theme.ATLAS_CATEGORICAL_PALETTE[5],
+                theme.MAP_CATEGORICAL_PALETTE[5],
             ),
             primitives.BarSegment(
                 "Low (1-10)", n_low, n_low / n_tis * 100.0, theme.CHROME.ink_muted
@@ -611,7 +611,7 @@ def _render_step4_linked_diseases(
     )
 
     if show_cmp:
-        with st.container(key=f"atlas_tile_dis_cmp_{acc}"):
+        with st.container(key=f"uh_tile_dis_cmp_{acc}"):
             disease_opts = [
                 (
                     f"{str(d['disease_name']).capitalize()} "

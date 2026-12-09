@@ -76,7 +76,7 @@ for fn in queries:
     t0 = time.perf_counter()
     fn()
     timings_ms.append((time.perf_counter() - t0) * 1000.0)
-pts = data.fetch_atlas_points_v2(conn)
+pts = data.fetch_map_points_v2(conn)
 _ = enrichment.compute_cluster_enrichment(pts, pts[:50], field="family_group")
 conn.close()
 out = {

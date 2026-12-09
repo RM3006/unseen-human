@@ -1,4 +1,4 @@
-"""Deterministic enforcement suite for the locked Protein Atlas v2 UI design system.
+"""Deterministic enforcement suite for the locked Unseen Human UI design system.
 
 Covers all 7 locked items in .agents/rules/ui-design.md:
 1. Apple cool-neutral chrome parity with config.toml, WCAG AA math, and zero shadows.
@@ -198,7 +198,7 @@ def test_typography_config_and_zero_external_web_fonts() -> None:
 
     assert "tabular-nums" in theme.GLOBAL_CSS
     assert "text-transform: uppercase" in theme.GLOBAL_CSS
-    assert ".atlas-mono" in theme.GLOBAL_CSS
+    assert ".uh-mono" in theme.GLOBAL_CSS
 
     for path in _v2_ui_python_files():
         text = path.read_text(encoding="utf-8")
@@ -225,7 +225,7 @@ def test_spacing_radii_and_kpi_ceiling() -> None:
     # 1. Verify KPI strip enforces 1..5 density ceiling.
     valid_items = [primitives.KpiItem(label=f"KPI {i}", value=str(i)) for i in range(5)]
     html_out = primitives.render_kpi_strip_html(valid_items)
-    assert html_out.count("atlas-kpi-card") == 5
+    assert html_out.count("uh-kpi-card") == 5
 
     with pytest.raises(ValueError, match="at least 1"):
         primitives.render_kpi_strip_html([])
@@ -251,11 +251,12 @@ def test_v2_pages_enforce_hide_index_and_top_nav() -> None:
                 )
                 assert hide_kw[0].value.value is True
 
-    # 2. Once v2 pages/ exists, assert app.py uses wide layout and top navigation.
+    # 2. Once v2 pages/ exists, assert app.py uses wide layout, hidden native nav, and top_nav.
     if _v2_page_files():
         app_tree = ast.parse(APP_PY_PATH.read_text(encoding="utf-8"))
         nav_positions: list[Any] = []
         layouts: list[Any] = []
+        has_top_nav_call = False
         for node in ast.walk(app_tree):
             if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
                 if node.func.attr == "navigation":
@@ -266,7 +267,12 @@ def test_v2_pages_enforce_hide_index_and_top_nav() -> None:
                     for kw in node.keywords:
                         if kw.arg == "layout" and isinstance(kw.value, ast.Constant):
                             layouts.append(kw.value.value)
-        assert nav_positions == ["top"], f"Expected position='top' in app.py, got {nav_positions}"
+                if node.func.attr == "top_nav":
+                    has_top_nav_call = True
+        assert nav_positions == ["hidden"], (
+            f"Expected position='hidden' in app.py, got {nav_positions}"
+        )
+        assert has_top_nav_call, "Expected primitives.top_nav(...) call in app.py"
         assert layouts == ["wide"], f"Expected layout='wide' in app.py, got {layouts}"
 
 
@@ -448,6 +454,7 @@ def test_null_placeholder_and_primitive_html_escaping() -> None:
     )
     for html_out in (
         primitives.render_eyebrow_html(payload),
+        primitives.render_brand_lockup_html(payload, subtitle=payload),
         primitives.render_bio_id_html(payload),
         primitives.render_badge_html(payload, tone="danger"),
         primitives.render_disclosure_html(payload, label=payload),

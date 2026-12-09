@@ -1,1 +1,1 @@
-"""Reusable Protein Atlas v2 UI components."""
+"""Reusable Unseen Human UI components."""

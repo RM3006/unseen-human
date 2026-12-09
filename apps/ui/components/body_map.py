@@ -103,7 +103,7 @@ def organ_activity_tier(ntpm: float) -> tuple[str, str]:
     if ntpm >= 50.0:
         return ("High", theme.SEMANTIC.protein)
     if ntpm >= 10.0:
-        return ("Moderate", theme.ATLAS_CATEGORICAL_PALETTE[5])
+        return ("Moderate", theme.MAP_CATEGORICAL_PALETTE[5])
     if ntpm >= 1.0:
         return ("Low", theme.CHROME.ink_muted)
     return ("Not detected", theme.SEMANTIC.null_gray)
@@ -352,7 +352,7 @@ def build_body_map_html(
     {lead_html}
     <span class="ramp">
       <span class="sw" style="background:{theme.CHROME.ink_muted};" title="Low (1-10)"></span>
-      <span class="sw" style="background:{theme.ATLAS_CATEGORICAL_PALETTE[5]};"
+      <span class="sw" style="background:{theme.MAP_CATEGORICAL_PALETTE[5]};"
             title="Moderate (10-50)"></span>
       <span class="sw" style="background:{theme.SEMANTIC.protein};" title="High (>=50)"></span>
       <span>Low to High</span>

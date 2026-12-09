@@ -28,7 +28,7 @@ models:
       - name: ensembl_gene_id
         description: "First Ensembl gene ID from UniProt's own cross-references (e.g. `ENSG00000254647`), carried through to `dim_protein` as a display field. Not used to join Open Targets — that join instead resolves via `stg_ot_targets`, which derives `uniprot_accession` independently from Open Targets' own `proteinIds`; the two sources' Ensembl IDs are never cross-validated. NULL where UniProt has no Ensembl cross-reference."
       - name: string_protein_id
-        description: "First STRING protein ID from UniProt's own cross-references (e.g. `9606.ENSP00000250971`), carried through to `dim_protein` as a display field. Not used to join STRING interactions — `stg_string` ships already resolved to `uniprot_accession` (mapped during ingest, see `pipelines/atlas/assets/ingest/string.py`). NULL where UniProt has no STRING cross-reference."
+        description: "First STRING protein ID from UniProt's own cross-references (e.g. `9606.ENSP00000250971`), carried through to `dim_protein` as a display field. Not used to join STRING interactions — `stg_string` ships already resolved to `uniprot_accession` (mapped during ingest, see `pipelines/unseen_human/assets/ingest/string.py`). NULL where UniProt has no STRING cross-reference."
       - name: pdb_count
         description: "Count of distinct experimental PDB structure cross-references in UniProt."
         tests:
@@ -45,7 +45,7 @@ models:
       - name: gene_symbol
         description: "HPA's own HGNC gene symbol. Display-only, not used as a join key; not cross-validated against `stg_uniprot.gene_symbol`."
       - name: protein_class
-        description: "Comma-separated multi-label HPA classification (e.g. \"Enzymes, Predicted intracellular proteins\") mixing function, localization, pathway, detection, and disease-flag tags. Exploded in `dim_protein` into the coarse `family_group` atlas-color dimension via the `family_group_map` seed; the raw comma-joined string is also carried through to `dim_protein.protein_class` for display."
+        description: "Comma-separated multi-label HPA classification (e.g. \"Enzymes, Predicted intracellular proteins\") mixing function, localization, pathway, detection, and disease-flag tags. Exploded in `dim_protein` into the coarse `family_group` map-color dimension via the `family_group_map` seed; the raw comma-joined string is also carried through to `dim_protein.protein_class` for display."
       - name: rna_tissue_specificity
         description: "Tissue-specificity category (e.g. \"Tissue enhanced (pancreas)\"). Replaces the `Tissue expression` column HPA removed in v24; carried to `fact_protein_tissue.tissue` as the story card's \"Made in\" slot."
       - name: rna_tissue_distribution

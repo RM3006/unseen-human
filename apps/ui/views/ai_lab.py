@@ -341,7 +341,7 @@ def build_llm_bucket_chart(eval_rows: Sequence[Mapping[str, Any]]) -> go.Figure:
 def _render_tab_transfer() -> None:
     """Tab 1: Whitened ESM-2 Druggability Transfer explorer."""
     areas = _load_transfer_areas()
-    with st.container(key="atlas_filter_bar"):
+    with st.container(key="uh_filter_bar"):
         c1, c2, c3, c4 = st.columns([2.35, 1.85, 1.75, 1.35], vertical_alignment="bottom")
         with c1:
             status_choice = st.segmented_control(

@@ -455,7 +455,7 @@ def build_ppi_network_chart(center_label: str, partners: Sequence[Mapping[str, A
 
 def _render_target_switcher(current_acc: str) -> None:
     """Render a compact 1-row target switcher bar on a darker tonal tray."""
-    with st.container(key="atlas_filter_bar"):
+    with st.container(key="uh_filter_bar"):
         c_search, c_match, c_quick, c_go = st.columns(
             [2.0, 2.6, 1.8, 1.0], vertical_alignment="bottom"
         )

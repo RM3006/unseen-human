@@ -2,7 +2,7 @@
 
 from apps.ui import tour
 
-VALID_PAGE_KEYS = {"discover", "atlas", "target", "ai_lab"}
+VALID_PAGE_KEYS = {"discover", "map", "target", "ai_lab"}
 
 
 def test_tour_has_five_v2_steps_covering_all_pages() -> None:

@@ -3,7 +3,7 @@ name: sync-docs
 description: >-
   Audits recent git changes and architectural decisions against project
   documentation, then updates only the affected markdown files (ARCHITECTURE.md,
-  README.md, docs/protein_atlas_data_source_manifest.md, SETUP.md, AGENTS.md).
+  README.md, docs/data_source_manifest.md, SETUP.md, AGENTS.md).
   Use only at phase milestones, shipped features, or major architectural
   decisions — do not trigger for minor tasks or routine commits.
 ---
@@ -27,7 +27,7 @@ Update **only** the files whose owned scope actually changed. Leave untouched fi
 |---|---|
 | `ARCHITECTURE.md` | System topology changes, new or reversed ADRs (`Used / Considered / Why` format), updated technical constraints and boundaries. |
 | `README.md` | User-visible features, live tech stack table, Mermaid architecture diagram, data sources table, Status section. |
-| `docs/protein_atlas_data_source_manifest.md` | New or modified data sources, schemas, columns, join keys, and refresh cadence. |
+| `docs/data_source_manifest.md` | New or modified data sources, schemas, columns, join keys, and refresh cadence. |
 | `SETUP.md` | New accounts, API token scopes, `.env.local` keys, or local tool prerequisites. |
 | `AGENTS.md` | New hard invariants or non-obvious technical gotchas only. Keep under ~80 lines. |
 

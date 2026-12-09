@@ -111,12 +111,17 @@ def connect_local_parquet(
     parquet_files = sorted(cache_dir.glob("*.parquet"))
     if not parquet_files:
         raise FileNotFoundError(f"No serving Parquet files found in {cache_dir}")
+    mounted_tables: set[str] = set()
     for parquet_path in parquet_files:
         escaped_path = parquet_path.as_posix().replace("'", "''")
         conn.execute(
             f"CREATE OR REPLACE VIEW {parquet_path.stem} AS "
             f"SELECT * FROM read_parquet('{escaped_path}')"
         )
+        mounted_tables.add(parquet_path.stem)
+    # 3. Alias legacy R2 serving snapshot table name so UI stays live before the next export.
+    if "mart_map_points" not in mounted_tables and "mart_atlas_points" in mounted_tables:
+        conn.execute("CREATE OR REPLACE VIEW mart_map_points AS SELECT * FROM mart_atlas_points")
     return conn
 
 
@@ -135,7 +140,9 @@ def connect_serving(
         return connect_motherduck(token)
 
     # 2. Allow direct local Parquet directory mounting during offline development.
-    local_dir = secret_lookup("ATLAS_LOCAL_PARQUET_DIR")
+    local_dir = secret_lookup("UNSEEN_HUMAN_LOCAL_PARQUET_DIR") or secret_lookup(
+        "ATLAS_LOCAL_PARQUET_DIR"
+    )
     if backend == "r2_parquet" and local_dir:
         return connect_local_parquet(Path(local_dir))
 
@@ -143,7 +150,11 @@ def connect_serving(
     if backend == "r2_parquet":
         target_dir = cache_dir or (Path(tempfile.gettempdir()) / "atlas_serving_v2")
         download_serving_parquets(
-            bucket=secret_lookup("ATLAS_SERVING_BUCKET") or DEFAULT_SERVING_BUCKET,
+            bucket=(
+                secret_lookup("UNSEEN_HUMAN_SERVING_BUCKET")
+                or secret_lookup("ATLAS_SERVING_BUCKET")
+                or DEFAULT_SERVING_BUCKET
+            ),
             cache_dir=target_dir,
             account_id=secret_lookup("CLOUDFLARE_ACCOUNT_ID"),
             access_key_id=secret_lookup("CLOUDFLARE_R2_ACCESS_KEY_ID"),
@@ -251,7 +262,7 @@ ORDER BY
 LIMIT 20
 """
 
-ATLAS_SQL = """
+MAP_SQL = """
 SELECT
     p.uniprot_accession,
     p.gene_symbol,
@@ -323,10 +334,10 @@ def list_proteins(conn: duckdb.DuckDBPyConnection) -> list[dict[str, Any]]:
     return [{"uniprot_accession": r[0], "gene_symbol": r[1], "protein_name": r[2]} for r in rows]
 
 
-def fetch_atlas(conn: duckdb.DuckDBPyConnection) -> dict[str, list[Any]]:
+def fetch_map(conn: duckdb.DuckDBPyConnection) -> dict[str, list[Any]]:
     """Return every UMAP point as parallel columnar arrays for the scatter plot."""
     with _query_cursor(conn) as cursor:
-        rows = cursor.execute(ATLAS_SQL).fetchall()
+        rows = cursor.execute(MAP_SQL).fetchall()
     return {
         "accession": [r[0] for r in rows],
         "gene_symbol": [r[1] for r in rows],
@@ -770,10 +781,10 @@ def fetch_target_comparison_details(
 
 
 # ---------------------------------------------------------------------------
-# v2 Page 2: Proteome Atlas (20k UMAP) Queries
+# v2 Page 2: Proteome Map (20k UMAP) Queries
 # ---------------------------------------------------------------------------
 
-ATLAS_V2_SQL = """
+MAP_V2_SQL = """
 SELECT
     uniprot_accession,
     gene_symbol,
@@ -801,14 +812,14 @@ SELECT
     total_drugs_phase3plus,
     max_drug_phase,
     top_pathway_name
-FROM mart_atlas_points
+FROM mart_map_points
 """
 
 
-def fetch_atlas_points_v2(conn: duckdb.DuckDBPyConnection) -> list[dict[str, Any]]:
-    """Return all ~20,429 Proteome Atlas UMAP points with overlay attributes."""
+def fetch_map_points_v2(conn: duckdb.DuckDBPyConnection) -> list[dict[str, Any]]:
+    """Return all ~20,429 Proteome Map UMAP points with overlay attributes."""
     with _query_cursor(conn) as cursor:
-        res = cursor.execute(ATLAS_V2_SQL)
+        res = cursor.execute(MAP_V2_SQL)
         columns = [desc[0] for desc in res.description]
         rows = res.fetchall()
 
@@ -1560,7 +1571,7 @@ def fetch_story_umap_points(conn: duckdb.DuckDBPyConnection) -> list[dict[str, A
         umap_x,
         umap_y,
         total_drugs_phase3plus
-    FROM mart_atlas_points
+    FROM mart_map_points
     """
     with _query_cursor(conn) as cursor:
         res = cursor.execute(sql)

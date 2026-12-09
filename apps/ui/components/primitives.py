@@ -1,4 +1,4 @@
-"""Reusable UI primitives enforcing the locked Protein Atlas v2 design contract.
+"""Reusable UI primitives enforcing the locked Unseen Human design contract.
 
 Every HTML fragment escapes user and database strings via ``html.escape`` and
 pulls colors exclusively from ``apps.ui.theme``. Pages compose these functions
@@ -7,7 +7,7 @@ instead of writing raw HTML or default Streamlit alert banners.
 
 import html
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any, Literal
@@ -118,6 +118,16 @@ class LegendGuideItem:
     count_label: str | None = None
 
 
+@dataclass(frozen=True)
+class NavItem:
+    """Single destination inside the top segmented pill navigation bar."""
+
+    slug: str
+    page: Any
+    label: str
+    query_params: Mapping[str, str] | None = None
+
+
 def fmt_value(value: Any, *, default: str = NULL_PLACEHOLDER) -> str:
     """Format any scalar for display, mapping None, NaN, and blank strings to '-'."""
     if value is None:
@@ -150,12 +160,24 @@ def fmt_number(
 
 def render_eyebrow_html(text: str) -> str:
     """Return HTML for an uppercase 11px muted section eyebrow."""
-    return f'<div class="atlas-eyebrow">{html.escape(text)}</div>'
+    return f'<div class="uh-eyebrow">{html.escape(text)}</div>'
+
+
+def render_brand_lockup_html(title: str, subtitle: str | None = None) -> str:
+    """Return HTML for the monochrome top-bar brand wordmark and muted scope tag."""
+    safe_title = html.escape(title)
+    sub_html = f'<span class="uh-brand-sub">{html.escape(subtitle)}</span>' if subtitle else ""
+    return (
+        '<div class="uh-brand-lockup">'
+        f'<span class="uh-brand-title">{safe_title}</span>'
+        f"{sub_html}"
+        "</div>"
+    )
 
 
 def render_bio_id_html(identifier: str) -> str:
     """Return monospace HTML for a UniProt, ChEMBL, EFO, Pfam, or HGVS ID."""
-    return f'<span class="atlas-mono">{html.escape(fmt_value(identifier))}</span>'
+    return f'<span class="uh-mono">{html.escape(fmt_value(identifier))}</span>'
 
 
 def render_badge_html(label: str, *, tone: BadgeTone = "neutral") -> str:
@@ -163,8 +185,7 @@ def render_badge_html(label: str, *, tone: BadgeTone = "neutral") -> str:
     bg_hex, ink_hex = _BADGE_STYLES[tone]
     safe_label = html.escape(label)
     return (
-        f'<span class="atlas-badge" style="background:{bg_hex}; color:{ink_hex};">'
-        f"{safe_label}</span>"
+        f'<span class="uh-badge" style="background:{bg_hex}; color:{ink_hex};">{safe_label}</span>'
     )
 
 
@@ -172,9 +193,9 @@ def render_disclosure_html(text: str, *, label: str | None = None) -> str:
     """Return quiet tonal scientific caveat HTML (replaces st.info and st.warning)."""
     parts: list[str] = []
     if label:
-        parts.append(f'<div class="atlas-eyebrow">{html.escape(label)}</div>')
+        parts.append(f'<div class="uh-eyebrow">{html.escape(label)}</div>')
     parts.append(f"<div>{html.escape(text)}</div>")
-    return f'<div class="atlas-disclosure">{"".join(parts)}</div>'
+    return f'<div class="uh-disclosure">{"".join(parts)}</div>'
 
 
 def render_tour_ribbon_html(step_label: str, headline: str, body: str) -> str:
@@ -183,8 +204,8 @@ def render_tour_ribbon_html(step_label: str, headline: str, body: str) -> str:
     safe_headline = html.escape(headline)
     safe_body = html.escape(body)
     return (
-        '<div class="atlas-tour">'
-        f'<div class="atlas-tour-step">{safe_step}</div>'
+        '<div class="uh-tour">'
+        f'<div class="uh-tour-step">{safe_step}</div>'
         f'<div style="font-size:15px; font-weight:600; margin-bottom:4px;">{safe_headline}</div>'
         f'<div style="font-size:13px; color:{theme.CHROME.tour_muted};">{safe_body}</div>'
         "</div>"
@@ -193,17 +214,17 @@ def render_tour_ribbon_html(step_label: str, headline: str, body: str) -> str:
 
 def render_kpi_tab_body_html(item: KpiItem) -> str:
     """Return transparent KPI card body HTML for interactive folder-tab containers."""
-    value_cls = "atlas-kpi-value atlas-mono" if item.is_mono else "atlas-kpi-value"
+    value_cls = "uh-kpi-value uh-mono" if item.is_mono else "uh-kpi-value"
     help_html = ""
     if item.help_text:
         safe_help = html.escape(item.help_text)
         help_html = (
-            f'<span class="atlas-help" tabindex="0" title="{safe_help}" '
+            f'<span class="uh-help" tabindex="0" title="{safe_help}" '
             f'aria-label="{safe_help}">?'
-            f'<span class="atlas-tooltip">{safe_help}</span></span>'
+            f'<span class="uh-tooltip">{safe_help}</span></span>'
         )
     caption_html = (
-        f'<div class="atlas-kpi-caption">{html.escape(item.caption)}</div>' if item.caption else ""
+        f'<div class="uh-kpi-caption">{html.escape(item.caption)}</div>' if item.caption else ""
     )
     accent_dot = (
         f'<span style="width:8px; height:8px; border-radius:999px; '
@@ -214,8 +235,8 @@ def render_kpi_tab_body_html(item: KpiItem) -> str:
     )
     return (
         '<div style="min-height:82px; margin-bottom:10px; position:relative;">'
-        '<div class="atlas-kpi-head">'
-        f'<div class="atlas-eyebrow" style="margin:0; display:flex; align-items:center;">'
+        '<div class="uh-kpi-head">'
+        f'<div class="uh-eyebrow" style="margin:0; display:flex; align-items:center;">'
         f"{accent_dot}{html.escape(item.label)}</div>"
         f"{help_html}"
         "</div>"
@@ -233,19 +254,17 @@ def render_kpi_stack_html(
         raise ValueError("kpi_stack requires at least 1 KpiItem.")
     cards: list[str] = []
     for item in items:
-        value_cls = "atlas-kpi-value atlas-mono" if item.is_mono else "atlas-kpi-value"
+        value_cls = "uh-kpi-value uh-mono" if item.is_mono else "uh-kpi-value"
         help_html = ""
         if item.help_text:
             safe_help = html.escape(item.help_text)
             help_html = (
-                f'<span class="atlas-help" tabindex="0" title="{safe_help}" '
+                f'<span class="uh-help" tabindex="0" title="{safe_help}" '
                 f'aria-label="{safe_help}">?'
-                f'<span class="atlas-tooltip">{safe_help}</span></span>'
+                f'<span class="uh-tooltip">{safe_help}</span></span>'
             )
         caption_html = (
-            f'<div class="atlas-kpi-caption">{html.escape(item.caption)}</div>'
-            if item.caption
-            else ""
+            f'<div class="uh-kpi-caption">{html.escape(item.caption)}</div>' if item.caption else ""
         )
         accent_dot = (
             f'<span style="width:8px; height:8px; border-radius:999px; '
@@ -255,11 +274,11 @@ def render_kpi_stack_html(
             else ""
         )
         cards.append(
-            '<div class="atlas-kpi-card" '
+            '<div class="uh-kpi-card" '
             'style="flex:1 1 0; display:flex; flex-direction:column; '
             'justify-content:center; box-sizing:border-box;">'
-            '<div class="atlas-kpi-head">'
-            f'<div class="atlas-eyebrow" style="margin:0; display:flex; align-items:center;">'
+            '<div class="uh-kpi-head">'
+            f'<div class="uh-eyebrow" style="margin:0; display:flex; align-items:center;">'
             f"{accent_dot}{html.escape(item.label)}</div>"
             f"{help_html}"
             "</div>"
@@ -296,19 +315,17 @@ def render_kpi_strip_html(
     # 2. Build each KPI card with escaped labels, optional '?' tooltip, and tabular-nums.
     cards: list[str] = []
     for item in items:
-        value_cls = "atlas-kpi-value atlas-mono" if item.is_mono else "atlas-kpi-value"
+        value_cls = "uh-kpi-value uh-mono" if item.is_mono else "uh-kpi-value"
         help_html = ""
         if item.help_text:
             safe_help = html.escape(item.help_text)
             help_html = (
-                f'<span class="atlas-help" tabindex="0" title="{safe_help}" '
+                f'<span class="uh-help" tabindex="0" title="{safe_help}" '
                 f'aria-label="{safe_help}">?'
-                f'<span class="atlas-tooltip">{safe_help}</span></span>'
+                f'<span class="uh-tooltip">{safe_help}</span></span>'
             )
         caption_html = (
-            f'<div class="atlas-kpi-caption">{html.escape(item.caption)}</div>'
-            if item.caption
-            else ""
+            f'<div class="uh-kpi-caption">{html.escape(item.caption)}</div>' if item.caption else ""
         )
         accent_dot = (
             f'<span style="width:8px; height:8px; border-radius:999px; '
@@ -318,9 +335,9 @@ def render_kpi_strip_html(
             else ""
         )
         cards.append(
-            f'<div class="atlas-kpi-card"{card_style}>'
-            '<div class="atlas-kpi-head">'
-            f'<div class="atlas-eyebrow" style="margin:0; display:flex; align-items:center;">'
+            f'<div class="uh-kpi-card"{card_style}>'
+            '<div class="uh-kpi-head">'
+            f'<div class="uh-eyebrow" style="margin:0; display:flex; align-items:center;">'
             f"{accent_dot}{html.escape(item.label)}</div>"
             f"{help_html}"
             "</div>"
@@ -328,7 +345,7 @@ def render_kpi_strip_html(
             f"{caption_html}"
             "</div>"
         )
-    return f'<div class="atlas-kpi-grid">{"".join(cards)}</div>'
+    return f'<div class="uh-kpi-grid">{"".join(cards)}</div>'
 
 
 def render_comparison_cards_html(card_a: ComparisonCardData, card_b: ComparisonCardData) -> str:
@@ -337,9 +354,9 @@ def render_comparison_cards_html(card_a: ComparisonCardData, card_b: ComparisonC
     for card in (card_a, card_b):
         badges_html = "".join(render_badge_html(label, tone=tone) for label, tone in card.badges)
         rendered.append(
-            '<div class="atlas-cmp-card">'
+            '<div class="uh-cmp-card">'
             "<div>"
-            f'<div class="atlas-eyebrow">{html.escape(card.eyebrow)}</div>'
+            f'<div class="uh-eyebrow">{html.escape(card.eyebrow)}</div>'
             f'<div style="font-size:18px; font-weight:600; color:{theme.CHROME.ink_primary}; '
             f'letter-spacing:-0.015em; margin:2px 0 4px 0;">{html.escape(card.title)}</div>'
             f'<div style="font-size:12.5px; color:{theme.CHROME.ink_muted}; line-height:1.4;">'
@@ -348,13 +365,13 @@ def render_comparison_cards_html(card_a: ComparisonCardData, card_b: ComparisonC
             f'<div style="display:flex; flex-wrap:wrap; gap:6px 0;">{badges_html}</div>'
             "</div>"
         )
-    return f'<div class="atlas-cmp-grid">{"".join(rendered)}</div>'
+    return f'<div class="uh-cmp-grid">{"".join(rendered)}</div>'
 
 
 def render_empty_state_html(title: str, detail: str) -> str:
     """Return a clean tonal empty-state panel with zero marketing filler."""
     return (
-        '<div class="atlas-tile">'
+        '<div class="uh-tile">'
         f'<div style="font-size:15px; font-weight:600; color:{theme.CHROME.ink_primary};">'
         f"{html.escape(title)}</div>"
         f'<div style="font-size:13px; color:{theme.CHROME.ink_muted}; margin-top:4px;">'
@@ -365,7 +382,7 @@ def render_empty_state_html(title: str, detail: str) -> str:
 
 def render_lead_text_html(text: str) -> str:
     """Return calm narrative lead text capped at 720px reading line width."""
-    return f'<p class="atlas-lead">{html.escape(text)}</p>'
+    return f'<p class="uh-lead">{html.escape(text)}</p>'
 
 
 def render_proportional_bar_html(
@@ -396,8 +413,8 @@ def render_proportional_bar_html(
         else ""
     )
     return (
-        '<div class="atlas-tile" style="margin: 16px 0 20px 0;">'
-        f'<div class="atlas-eyebrow">{html.escape(eyebrow)}</div>'
+        '<div class="uh-tile" style="margin: 16px 0 20px 0;">'
+        f'<div class="uh-eyebrow">{html.escape(eyebrow)}</div>'
         f'<div style="height:32px; border-radius:8px; overflow:hidden; display:flex; '
         f'background:{theme.CHROME.hover_bg}; margin:12px 0 14px 0;">{bars}</div>'
         f'<div style="display:flex; flex-wrap:wrap; gap:18px;">{legend}</div>'
@@ -410,9 +427,9 @@ def render_spotlight_card_html(card: SpotlightCard, *, min_height_px: int = 152)
     """Return a single equal-height editorial spotlight card for a Streamlit column."""
     badge_html = render_badge_html(card.badge_label, tone=card.badge_tone)
     return (
-        f'<div class="atlas-cmp-card" style="min-height:{min_height_px}px; margin-bottom:8px;">'
+        f'<div class="uh-cmp-card" style="min-height:{min_height_px}px; margin-bottom:8px;">'
         "<div>"
-        f'<div class="atlas-eyebrow">{html.escape(card.eyebrow)}</div>'
+        f'<div class="uh-eyebrow">{html.escape(card.eyebrow)}</div>'
         '<div style="display:flex; align-items:center; justify-content:space-between; '
         'gap:8px; margin:4px 0 8px 0;">'
         f'<div style="font-size:17px; font-weight:600; color:{theme.CHROME.ink_primary};">'
@@ -429,7 +446,7 @@ def render_spotlight_card_html(card: SpotlightCard, *, min_height_px: int = 152)
 def render_spotlight_grid_html(cards: Sequence[SpotlightCard]) -> str:
     """Return 3 equal-height editorial spotlight cards inside a responsive CSS grid."""
     items_html = [render_spotlight_card_html(card, min_height_px=132) for card in cards]
-    return f'<div class="atlas-card-grid-3">{"".join(items_html)}</div>'
+    return f'<div class="uh-card-grid-3">{"".join(items_html)}</div>'
 
 
 def render_clinical_pipeline_html(stages: Sequence[PipelineStage]) -> str:
@@ -453,9 +470,9 @@ def render_clinical_pipeline_html(stages: Sequence[PipelineStage]) -> str:
         else:
             names_preview = NULL_PLACEHOLDER
         cols.append(
-            '<div class="atlas-cmp-card" style="padding:14px 16px;">'
+            '<div class="uh-cmp-card" style="padding:14px 16px;">'
             "<div>"
-            '<div class="atlas-eyebrow" style="display:flex; align-items:center; gap:6px; '
+            '<div class="uh-eyebrow" style="display:flex; align-items:center; gap:6px; '
             f'color:{accent};">'
             f'<span style="width:8px; height:8px; border-radius:999px; background:{accent}; '
             'display:inline-block; flex:0 0 8px;"></span>'
@@ -465,7 +482,7 @@ def render_clinical_pipeline_html(stages: Sequence[PipelineStage]) -> str:
             f'<div style="font-size:12.5px; color:{theme.CHROME.ink_secondary}; '
             f'line-height:1.45;">{names_preview}</div>'
             "</div>"
-            f'<div><span class="atlas-badge" style="background:{pill_bg}; color:{pill_ink};">'
+            f'<div><span class="uh-badge" style="background:{pill_bg}; color:{pill_ink};">'
             f"{'Active Stage' if stage.is_active else 'No Drug at Stage'}</span></div>"
             "</div>"
         )
@@ -498,7 +515,7 @@ def render_medicine_grid_html(cards: Sequence[MedicineCard]) -> str:
             for step in range(1, 5)
         )
         phase_badge = (
-            f'<span class="atlas-badge" style="background:{pill_bg}; color:{pill_ink}; '
+            f'<span class="uh-badge" style="background:{pill_bg}; color:{pill_ink}; '
             'display:inline-flex; align-items:center; gap:5px;">'
             f'<span style="width:7px; height:7px; border-radius:999px; '
             f'background:{dot_fill}; display:inline-block;"></span>'
@@ -568,7 +585,7 @@ def render_meter_grid_html(
             f"{html.escape(row.title)}</span>"
             f"{tag_html}"
             "</div>"
-            f'<span class="atlas-mono" style="font-size:12.5px; font-weight:600; '
+            f'<span class="uh-mono" style="font-size:12.5px; font-weight:600; '
             f'color:{theme.CHROME.ink_secondary}; white-space:nowrap;">'
             f"{html.escape(row.value_label)}</span>"
             "</div>"
@@ -648,8 +665,8 @@ def render_legend_guide_html(
         else ""
     )
     return (
-        '<div class="atlas-tile" style="margin:8px 0 18px 0; padding:14px 18px;">'
-        f'<div class="atlas-eyebrow">{html.escape(eyebrow)}</div>'
+        '<div class="uh-tile" style="margin:8px 0 18px 0; padding:14px 18px;">'
+        f'<div class="uh-eyebrow">{html.escape(eyebrow)}</div>'
         f'<div style="font-size:13px; color:{theme.CHROME.ink_secondary}; line-height:1.5;">'
         f"{html.escape(summary)}</div>"
         f"{grid_html}"
@@ -675,7 +692,7 @@ def render_map_legend_panel_html(
             else ""
         )
         count_html = (
-            f'<span class="atlas-mono" style="font-size:11.5px; font-weight:600; '
+            f'<span class="uh-mono" style="font-size:11.5px; font-weight:600; '
             f'color:{theme.CHROME.ink_muted}; white-space:nowrap;">'
             f"{html.escape(item.count_label)}</span>"
             if item.count_label
@@ -710,7 +727,7 @@ def render_map_legend_panel_html(
         f"height:{height_px}px; overflow-y:auto; box-sizing:border-box; "
         'display:flex; flex-direction:column; gap:10px;">'
         "<div>"
-        f'<div class="atlas-eyebrow" style="margin-bottom:4px;">{html.escape(eyebrow)}</div>'
+        f'<div class="uh-eyebrow" style="margin-bottom:4px;">{html.escape(eyebrow)}</div>'
         f'<div style="font-size:12.5px; color:{theme.CHROME.ink_secondary}; line-height:1.45;">'
         f"{html.escape(summary)}</div>"
         "</div>"
@@ -862,3 +879,44 @@ def page_header(
 def empty_state(title: str, detail: str) -> None:
     """Render a clean tonal empty state."""
     st.markdown(render_empty_state_html(title, detail), unsafe_allow_html=True)
+
+
+def top_nav(
+    items: Sequence[NavItem],
+    active_page: Any,
+    *,
+    brand_title: str = "Unseen Human",
+    brand_subtitle: str | None = None,
+) -> None:
+    """Render the 1260px-aligned brand lockup and monochrome segmented pill track."""
+    # 1. Align brand wordmark on the left and pill track on the right inside one flex row.
+    with st.container(
+        key="uh_topnav",
+        horizontal=True,
+        horizontal_alignment="distribute",
+        vertical_alignment="center",
+        gap="medium",
+    ):
+        with st.container(key="uh_topnav_brand", width="content"):
+            st.markdown(
+                render_brand_lockup_html(brand_title, brand_subtitle),
+                unsafe_allow_html=True,
+            )
+        # 2. Wrap each native st.page_link in an active/idle keyed container for crisp styling.
+        with st.container(
+            key="uh_nav_track",
+            horizontal=True,
+            vertical_alignment="center",
+            gap=None,
+            width="content",
+        ):
+            for item in items:
+                is_active = item.page == active_page
+                item_key = f"uh_nav_active_{item.slug}" if is_active else f"uh_nav_idle_{item.slug}"
+                with st.container(key=item_key, width="content"):
+                    st.page_link(
+                        item.page,
+                        label=item.label,
+                        width="content",
+                        query_params=item.query_params,
+                    )

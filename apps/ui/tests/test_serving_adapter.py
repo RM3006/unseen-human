@@ -93,6 +93,9 @@ def test_connect_local_parquet_enforces_memory_limit_and_queries(tmp_path: Path)
         {"uniprot_accession": ["P01308"], "gene_symbol": ["INS"], "protein_name": ["Insulin"]}
     )
     df.write_parquet(tmp_path / "dim_protein.parquet", compression="zstd")
+    pl.DataFrame({"uniprot_accession": ["P01308"]}).write_parquet(
+        tmp_path / "mart_atlas_points.parquet", compression="zstd"
+    )
 
     conn = data.connect_local_parquet(tmp_path)
     try:
@@ -105,6 +108,8 @@ def test_connect_local_parquet_enforces_memory_limit_and_queries(tmp_path: Path)
         assert hits == [
             {"uniprot_accession": "P01308", "gene_symbol": "INS", "protein_name": "Insulin"}
         ]
+        legacy_alias = conn.execute("SELECT uniprot_accession FROM mart_map_points").fetchall()
+        assert legacy_alias == [("P01308",)]
     finally:
         conn.close()
 

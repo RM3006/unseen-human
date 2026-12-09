@@ -1,4 +1,4 @@
-"""Pure fold-enrichment calculations for Page 2 Proteome Atlas cluster profiling.
+"""Pure fold-enrichment calculations for Page 2 Proteome Map cluster profiling.
 
 Computes fold enrichment of a lasso/box-selected protein cluster against the
 full human proteome background (gated strictly on selection count >= 3 so

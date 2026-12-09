@@ -1,6 +1,6 @@
 # SETUP.md — Environment and Account Setup
 
-Prerequisites, accounts, and environment variables required to run the Protein Atlas pipelines and warehouse locally. Most services fit inside free tiers; one-time batch runs (Anthropic Haiku rewrites and Modal ESM-2 GPU embeddings) are the only paid usage (covered by Modal free credits and an Anthropic spend cap).
+Prerequisites, accounts, and environment variables required to run the Unseen Human pipelines and warehouse locally. Most services fit inside free tiers; one-time batch runs (Anthropic Haiku rewrites and Modal ESM-2 GPU embeddings) are the only paid usage (covered by Modal free credits and an Anthropic spend cap).
 
 Copy `.env.example` to a gitignored `.env.local` with the following values:
 
@@ -53,7 +53,7 @@ ANTHROPIC_API_KEY=...
   2. The `atlas` database is created automatically on first `dbt build` (no manual step needed).
   3. **Settings → Tokens → Generate a service token.** Retain the value.
 - **Secrets**: `MOTHERDUCK_TOKEN`.
-- **Running dbt (Part 3+)**: `cd models`, then optionally `dbt parse --target dev` as a fast connection/compile check (catches a bad profile or Jinja error in seconds, without waiting on the real build), then `dbt build --target dev` — builds seeds, staging views, and marts in dependency order and runs every test, including the two `real_data`-tagged volume/cardinality guards (see `docs/protein_atlas_data_source_manifest.md`, "Refresh checklist"). `dbt run --target dev` alone is not enough: it skips seeds, and `dim_protein`/`fact_protein_aa_composition` ref() them. Follow with `dbt docs generate --target dev` to regenerate the docs site locally against real data (the published site instead rebuilds from CI fixtures on every push to `main` — see `.github/workflows/dbt-docs.yml`).
+- **Running dbt (Part 3+)**: `cd models`, then optionally `dbt parse --target dev` as a fast connection/compile check (catches a bad profile or Jinja error in seconds, without waiting on the real build), then `dbt build --target dev` — builds seeds, staging views, and marts in dependency order and runs every test, including the two `real_data`-tagged volume/cardinality guards (see `docs/data_source_manifest.md`, "Refresh checklist"). `dbt run --target dev` alone is not enough: it skips seeds, and `dim_protein`/`fact_protein_aa_composition` ref() them. Follow with `dbt docs generate --target dev` to regenerate the docs site locally against real data (the published site instead rebuilds from CI fixtures on every push to `main` — see `.github/workflows/dbt-docs.yml`).
 
 ---
 

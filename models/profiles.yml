@@ -1,9 +1,9 @@
-# dbt connection profile for the Protein Atlas warehouse.
+# dbt connection profile for the Unseen Human warehouse.
 # Credentials come from .env.local (CLAUDE.md rule 2: no secrets in code).
 # Run dbt from the models/ directory: cd models && dbt run
 # Or from project root: dbt run --project-dir models --profiles-dir models
 
-atlas:
+unseen_human:
   target: dev
   outputs:
     dev:

@@ -1,4 +1,4 @@
-"""Guided 90-second tour content across the four Protein Atlas v2 workbench pages.
+"""Guided 90-second tour content across the four Unseen Human workbench pages.
 
 Every stop links directly to a workbench destination page and anchor protein
 accession so visitors experience the complete discovery-to-validation workflow.
@@ -7,7 +7,7 @@ accession so visitors experience the complete discovery-to-validation workflow.
 from dataclasses import dataclass
 from typing import Literal
 
-PageKey = Literal["discover", "atlas", "target", "ai_lab"]
+PageKey = Literal["discover", "map", "target", "ai_lab"]
 
 
 @dataclass(frozen=True)
@@ -35,8 +35,8 @@ TOUR_STEPS: tuple[TourStep, ...] = (
         ),
     ),
     TourStep(
-        page_key="atlas",
-        page_label="Proteome Atlas",
+        page_key="map",
+        page_label="Proteome Map",
         accession="P00533",
         title="Explore all 20,429 human proteins in ESM-2 space",
         narration=(
