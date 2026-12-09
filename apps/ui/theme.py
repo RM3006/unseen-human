@@ -49,6 +49,12 @@ class SemanticTokens:
     badge_caution_ink: str = "#8F5B00"
     badge_clinical_bg: str = "#EAF5EE"
     badge_clinical_ink: str = "#1F6340"
+    badge_phase3_bg: str = "#EFF7F2"
+    badge_phase3_ink: str = "#3D7A58"
+    badge_phase2_bg: str = "#E8EFF5"
+    badge_phase2_ink: str = "#2A4661"
+    badge_phase1_bg: str = "#ECECEF"
+    badge_phase1_ink: str = "#4A4A4F"
     badge_neutral_bg: str = "#E8E8ED"
     badge_neutral_ink: str = "#1D1D1F"
 
@@ -94,11 +100,13 @@ class TypographyTokens:
 
 @dataclass(frozen=True)
 class SpacingTokens:
-    """4px and 8px spacing scale plus table and KPI density ceilings."""
+    """4px and 8px spacing scale plus centered editorial width and density ceilings."""
 
     page_pad_top_px: int = 24
-    page_pad_x_css: str = "clamp(24px, 4vw, 64px)"
-    section_gap_px: int = 32
+    page_pad_x_css: str = "clamp(24px, 4vw, 56px)"
+    content_max_width_px: int = 1260
+    prose_max_width_px: int = 720
+    section_gap_px: int = 48
     grid_gap_px: int = 16
     card_pad_px: int = 20
     control_gap_px: int = 8
@@ -194,25 +202,58 @@ CLINICAL_PHASE_COLORS: dict[str, str] = {
     "Untapped (No Clinical Drug)": SEMANTIC.null_gray,
 }
 
+# 1. Unified 4-phase development labels and colors (bar, dots, KPI headers, medicine pills).
+DRUG_PHASE_STYLES: dict[int, tuple[str, str, str, str]] = {
+    4: (
+        "Phase 4 (Approved)",
+        SEMANTIC.tractability_clinical,
+        SEMANTIC.badge_clinical_bg,
+        SEMANTIC.badge_clinical_ink,
+    ),
+    3: (
+        "Phase 3 (Large Trials)",
+        SEMANTIC.tractability_discovery,
+        SEMANTIC.badge_phase3_bg,
+        SEMANTIC.badge_phase3_ink,
+    ),
+    2: (
+        "Phase 2 (Proof of Concept)",
+        SEMANTIC.protein,
+        SEMANTIC.badge_phase2_bg,
+        SEMANTIC.badge_phase2_ink,
+    ),
+    1: (
+        "Phase 1 (Safety)",
+        CHROME.ink_muted,
+        SEMANTIC.badge_phase1_bg,
+        SEMANTIC.badge_phase1_ink,
+    ),
+}
+
 # 1. Keep global CSS strictly under 30 lines; native tokens live in config.toml.
 _CSS_RULES: tuple[str, ...] = (
     (
         f".block-container {{ padding: {SPACING.page_pad_top_px}px "
-        f"{SPACING.page_pad_x_css} {SPACING.section_gap_px}px; max-width: none; }}"
+        f"{SPACING.page_pad_x_css} {SPACING.section_gap_px}px; "
+        f"max-width: {SPACING.content_max_width_px}px; margin: 0 auto; }}"
     ),
     (
         'body, [data-testid="stAppViewContainer"] '
-        "{ font-variant-numeric: tabular-nums; line-height: 1.5; }"
+        "{ font-variant-numeric: tabular-nums; line-height: 1.55; }"
     ),
-    "h1 { letter-spacing: -0.025em; }",
-    "h2 { letter-spacing: -0.015em; }",
-    "h3 { letter-spacing: -0.01em; }",
+    f"h1 {{ letter-spacing: -0.025em; }} .atlas-lead {{ max-width: {SPACING.prose_max_width_px}px; "
+    f"font-size: 16px; line-height: 1.6; color: {CHROME.ink_secondary}; margin: 4px 0 18px 0; }}",
+    (
+        "h2 { letter-spacing: -0.015em; } h3 { letter-spacing: -0.01em; } "
+        '[data-testid="stHeaderActionElements"], .stHeadingActionElements '
+        "{ display: none !important; }"
+    ),
     (
         f".atlas-eyebrow {{ font-size: {TYPOGRAPHY.eyebrow_size_px}px; font-weight: 600; "
         f"letter-spacing: 0.06em; text-transform: uppercase; "
-        f"color: {CHROME.ink_muted}; margin: 0 0 4px 0; }}"
+        f"color: {CHROME.ink_muted}; margin: 0 0 4px 0; }} "
+        f".atlas-mono {{ font-family: {TYPOGRAPHY.mono_stack}; font-size: 0.92em; }}"
     ),
-    f".atlas-mono {{ font-family: {TYPOGRAPHY.mono_stack}; font-size: 0.92em; }}",
     (
         f".atlas-tile {{ background: {CHROME.surface_bg}; "
         f"border-radius: {RADII.tile_px}px; padding: {SPACING.card_pad_px}px; }}"
@@ -221,6 +262,30 @@ _CSS_RULES: tuple[str, ...] = (
         f'[class*="st-key-atlas_tile_"] {{ background: {CHROME.surface_bg}; '
         f"border-radius: {RADII.tile_px}px; padding: 16px {SPACING.card_pad_px}px; "
         f"margin-bottom: {SPACING.grid_gap_px}px; }}"
+    ),
+    (
+        f'[class*="st-key-atlas_ktab_idle_"] {{ background: {CHROME.canvas_bg}; '
+        f"border: 1px solid {CHROME.border_subtle}; border-radius: {RADII.tile_px}px; "
+        "padding: 14px 16px; }"
+    ),
+    (
+        f'[class*="st-key-atlas_ktab_active_"] {{ background: {CHROME.surface_bg}; '
+        f"border-radius: {RADII.tile_px}px {RADII.tile_px}px 0 0; "
+        "padding: 14px 16px 38px 16px; margin-bottom: -24px; position: relative; z-index: 2; }"
+    ),
+    (
+        f'[class*="st-key-atlas_kpanel_"] {{ background: {CHROME.surface_bg}; '
+        f"border-radius: {RADII.tile_px}px; padding: 20px 22px 22px 22px; "
+        "position: relative; z-index: 1; } "
+        ".st-key-atlas_kpanel_drugs { border-top-left-radius: 0; } "
+        ".st-key-atlas_kpanel_organs { border-top-right-radius: 0; }"
+    ),
+    (
+        f'[class*="st-key-atlas_kpanel_"] .atlas-tile {{ background: {CHROME.canvas_bg}; '
+        f"border: 1px solid {CHROME.border_subtle}; margin-top: 4px; }} "
+        '[class*="st-key-atlas_kpanel_"] [data-testid="stTextInputRootElement"] '
+        f"{{ background-color: {CHROME.canvas_bg} !important; "
+        f"border: 1px solid {CHROME.border_subtle} !important; }}"
     ),
     (
         f".st-key-atlas_filter_bar {{ background: {CHROME.hover_bg}; "
@@ -277,20 +342,20 @@ _CSS_RULES: tuple[str, ...] = (
     ),
     (
         f".atlas-kpi-value {{ font-size: {TYPOGRAPHY.kpi_size_px}px; font-weight: 600; "
-        f"letter-spacing: -0.02em; color: {CHROME.ink_primary}; line-height: 1.2; }}"
-    ),
-    (
+        f"letter-spacing: -0.02em; color: {CHROME.ink_primary}; line-height: 1.2; }} "
         f".atlas-kpi-caption {{ font-size: {TYPOGRAPHY.caption_size_px}px; "
         f"color: {CHROME.ink_muted}; margin-top: 4px; }}"
     ),
     (
         ".atlas-cmp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); "
-        f"gap: {SPACING.grid_gap_px}px; align-items: stretch; margin: 8px 0 12px 0; }}"
+        f"gap: {SPACING.grid_gap_px}px; align-items: stretch; margin: 8px 0 12px 0; }} "
+        ".atlas-card-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); "
+        f"gap: {SPACING.grid_gap_px}px; align-items: stretch; margin: 14px 0 12px 0; }}"
     ),
     (
         f".atlas-cmp-card {{ background: {CHROME.surface_bg}; "
-        f"border-radius: {RADII.tile_px}px; padding: 16px {SPACING.card_pad_px}px; "
-        "display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }}"
+        f"border-radius: {RADII.tile_px}px; padding: 18px {SPACING.card_pad_px}px; "
+        "display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }"
     ),
     (
         f".atlas-disclosure {{ background: {CHROME.disclosure_bg}; "
@@ -301,9 +366,7 @@ _CSS_RULES: tuple[str, ...] = (
     (
         f".atlas-tour {{ background: {CHROME.tour_bg}; color: {CHROME.tour_ink}; "
         f"border-radius: {RADII.tile_px}px; padding: 14px 20px; "
-        f"margin-bottom: {SPACING.grid_gap_px}px; }}"
-    ),
-    (
+        f"margin-bottom: {SPACING.grid_gap_px}px; }} "
         f".atlas-tour-step {{ font-size: {TYPOGRAPHY.eyebrow_size_px}px; font-weight: 600; "
         f"letter-spacing: 0.06em; text-transform: uppercase; "
         f"color: {CHROME.tour_muted}; margin-bottom: 4px; }}"
@@ -315,13 +378,11 @@ _CSS_RULES: tuple[str, ...] = (
     ),
     (
         '.stButton > button, [data-testid="stBaseButton-secondary"] '
-        f"{{ transition: {MOTION.hover_transition}; }}"
-    ),
-    (
+        f"{{ transition: {MOTION.hover_transition}; }} "
         f".stButton > button:hover {{ background-color: {CHROME.hover_bg}; "
-        f"border-color: {CHROME.border_strong}; }}"
+        f"border-color: {CHROME.border_strong}; }} "
+        f'.stButton > button[kind="primary"]:hover {{ background-color: {CHROME.accent_hover}; }}'
     ),
-    f'.stButton > button[kind="primary"]:hover {{ background-color: {CHROME.accent_hover}; }}',
     (
         "@media (prefers-reduced-motion: reduce) "
         "{ *, *::before, *::after { transition: none !important; } }"

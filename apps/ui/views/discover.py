@@ -20,18 +20,18 @@ from apps.ui.components import primitives
 DEFAULT_DISEASE_EFO_ID: str = "EFO_0000305"
 DEFAULT_DISEASE_NAME: str = "breast carcinoma"
 
-_CLINICAL_STATUS_OPTIONS: tuple[str, ...] = ("All", "No Ph3+", "Untapped")
+_CLINICAL_STATUS_OPTIONS: tuple[str, ...] = ("All", "No Phase 3-4", "No Drug")
 _CLINICAL_STATUS_MAP: dict[str, data.ClinicalStatusFilter] = {
     "All": "all",
-    "No Ph3+": "no_ph3plus",
-    "Untapped": "no_clinical",
+    "No Phase 3-4": "no_ph3plus",
+    "No Drug": "no_clinical",
 }
 _EVIDENCE_MODE_OPTIONS: tuple[str, ...] = ("Human Genetics", "All Evidence")
 _EVIDENCE_MODE_MAP: dict[str, scoring.EvidenceMode] = {
     "Human Genetics": "human_genetics",
     "All Evidence": "overall",
 }
-_SCATTER_X_OPTIONS: tuple[str, ...] = ("Organ Focus", "Safety (LOEUF)")
+_SCATTER_X_OPTIONS: tuple[str, ...] = ("Organ Focus", "Safety")
 _TOP_N_OPTIONS: tuple[str, ...] = ("Top 10", "Top 15", "Top 20")
 _TOP_N_MAP: dict[str, int] = {"Top 10": 10, "Top 15": 15, "Top 20": 20}
 _DEFAULT_LIMIT: int = 2000
@@ -122,10 +122,10 @@ def _build_table_rows(ranked: Sequence[Mapping[str, Any]]) -> list[dict[str, Any
                 "Top Organ": scoring.format_top_organ_label(
                     item.get("top_tissue"), item.get("is_vital_organ_top_tissue")
                 ),
-                "SM Readiness": primitives.fmt_value(item.get("sm_tractability_tier")),
-                "AB Readiness": primitives.fmt_value(item.get("ab_tractability_tier")),
+                "Small-Molecule Readiness": primitives.fmt_value(item.get("sm_tractability_tier")),
+                "Antibody Readiness": primitives.fmt_value(item.get("ab_tractability_tier")),
                 "Compartment": primitives.fmt_value(item.get("subcellular_compartment")),
-                "Ph3+ Drugs": int(item.get("total_drugs_phase3plus") or 0),
+                "Phase 3-4 Drugs": int(item.get("total_drugs_phase3plus") or 0),
                 "All Drugs": int(item.get("total_drugs_any_phase") or 0),
                 "Top Action": primitives.fmt_value(item.get("top_action_type")),
                 "ESM-2 Sim": item.get("nearest_drugged_neighbor_sim"),
@@ -143,11 +143,11 @@ def _target_badges(
     ph3 = int(row.get("total_drugs_phase3plus") or 0)
     any_ph = int(row.get("total_drugs_any_phase") or 0)
     if ph3 > 0:
-        badges.append((f"{ph3} Approved / Ph3+ Drugs", "clinical"))
+        badges.append((f"{ph3} Phase 3-4 Drugs", "clinical"))
     elif any_ph > 0:
-        badges.append((f"{any_ph} Early Clinical Drugs", "neutral"))
+        badges.append((f"{any_ph} Early Clinical (Phase 1-2)", "neutral"))
     else:
-        badges.append(("Untapped (No Clinical Drug)", "neutral"))
+        badges.append(("No Clinical Drug", "neutral"))
 
     ab_tier = str(row.get("ab_tractability_tier") or "None")
     if ab_tier != "None":
@@ -204,9 +204,9 @@ def build_opportunity_scatter(
     )
 
     bucket_styles: tuple[tuple[str, str, float], ...] = (
-        ("Untapped (No Clinical Drug)", theme.CHROME.ink_primary, 0.72),
+        ("No Clinical Drug", theme.CHROME.ink_primary, 0.72),
         ("Early Clinical (Phase 1-2)", theme.SEMANTIC.protein, 0.85),
-        ("Approved / Phase 3+", theme.SEMANTIC.drug, 0.85),
+        ("Drugged (Phase 3-4)", theme.SEMANTIC.drug, 0.85),
     )
 
     # 2. Group plotted proteins by clinical drug status so white-space stands out clearly.
@@ -491,7 +491,7 @@ def _render_discovery_workbench(options: Mapping[str, Any]) -> None:
     # 1. Render ONE single high-contrast filter row plus a 'Filters & Weights' popover.
     with st.container(key="atlas_filter_bar"):
         c_area, c_disease, c_status, c_search, c_more = st.columns(
-            [1.9, 2.3, 1.9, 1.45, 1.35],
+            [1.75, 2.15, 2.35, 1.35, 1.35],
             vertical_alignment="bottom",
         )
         with c_area:
@@ -552,9 +552,9 @@ def _render_discovery_workbench(options: Mapping[str, Any]) -> None:
                 default="All",
                 key="disc_clinical",
                 help=(
-                    "No Ph3+ filters total_drugs_phase3plus = 0 (note: "
-                    "total_drugs_phase3plus includes historical withdrawn Phase 3+ agents). "
-                    "Untapped requires total_drugs_any_phase = 0."
+                    "No Phase 3-4 keeps proteins with zero Phase 3-4 drugs (Phase 0-1-2; "
+                    "includes historical withdrawn Phase 3-4 agents). No Drug keeps proteins "
+                    "with zero clinical drugs across all phases."
                 ),
             )
         with c_search:
@@ -618,7 +618,7 @@ def _render_discovery_workbench(options: Mapping[str, Any]) -> None:
                 help="Weight on Human Genetics (germline + somatic) or Overall OT score.",
             )
             w_safety = st.slider(
-                "Safety & Tolerance (LOEUF)",
+                "Gene Tolerance / Safety (LOEUF)",
                 min_value=0.0,
                 max_value=1.0,
                 value=0.25,
@@ -740,7 +740,7 @@ def _render_discovery_workbench(options: Mapping[str, Any]) -> None:
                 ),
             ),
             primitives.KpiItem(
-                label="Untapped (No Clinical Drug)",
+                label="No Clinical Drug",
                 value=primitives.fmt_number(n_no_clinical, decimals=0),
                 caption="Zero clinical trials to date",
                 help_text=(
@@ -751,22 +751,21 @@ def _render_discovery_workbench(options: Mapping[str, Any]) -> None:
             primitives.KpiItem(
                 label="AI-Predicted Druggable Leads",
                 value=primitives.fmt_number(n_esm_leads, decimals=0),
-                caption="Undrugged, ESM-2 sim >= 0.70",
+                caption="No Phase 3-4 drug, ESM-2 sim >= 0.70",
                 help_text=(
-                    "Proteins with no Phase 3+ drug whose amino-acid sequence closely matches "
-                    "a known drugged protein in whitened ESM-2 space (cosine >= 0.70; "
+                    "Proteins with no Phase 3-4 drug whose amino-acid sequence closely matches "
+                    "a known Phase 3-4 drugged protein in whitened ESM-2 space (cosine >= 0.70; "
                     "proteome median p50 = 0.628)."
                 ),
             ),
         ]
     )
 
-    # 4. Render 2 self-contained hero charts with each local toggle directly over its chart.
-    chart_l, chart_r = st.columns([1.15, 1.0], gap="large", vertical_alignment="top")
-    with chart_l:
-        lh_text, lh_ctrl = st.columns([1.5, 1.4], vertical_alignment="bottom")
-        with lh_text:
-            primitives.section_eyebrow("Opportunity Landscape")
+    # 4. Render 2 bordered hero chart cards with each toggle paired directly beside its subtitle.
+    chart_l, chart_r = st.columns([1.08, 1.0], gap="medium", vertical_alignment="top")
+    with chart_l, st.container(border=True):
+        primitives.section_eyebrow("Opportunity Landscape")
+        lh_sub, lh_ctrl = st.columns([1.15, 0.85], vertical_alignment="center")
         with lh_ctrl:
             scatter_x_choice = st.segmented_control(
                 "Scatter X-Axis",
@@ -774,28 +773,29 @@ def _render_discovery_workbench(options: Mapping[str, Any]) -> None:
                 default="Organ Focus",
                 key="disc_scatter_x",
                 label_visibility="collapsed",
-                help="Switch horizontal axis between HPA organ focus (Tau) and gnomAD LOEUF.",
+                width="stretch",
+                help="Switch X-axis between Organ Focus (HPA Tau) and Safety (gnomAD LOEUF).",
             )
-        x_mode: Literal["tau", "loeuf"] = "loeuf" if scatter_x_choice == "Safety (LOEUF)" else "tau"
+        x_mode: Literal["tau", "loeuf"] = "loeuf" if scatter_x_choice == "Safety" else "tau"
         scatter_fig, plotted_n, is_zoomed = build_opportunity_scatter(
             ranked, x_mode=x_mode, evidence_mode=evidence_key
         )
         axis_desc = "measured HPA Tau" if x_mode == "tau" else "measured gnomAD LOEUF"
         zoom_note = " Y-axis zoomed to data range." if is_zoomed else ""
-        st.caption(
-            f"Top-right marks strong-evidence, favorable proteins ({plotted_n:,} of "
-            f"{len(ranked):,} with {axis_desc}).{zoom_note}"
-        )
+        with lh_sub:
+            st.caption(
+                f"Top-right marks strong-evidence, favorable proteins ({plotted_n:,} of "
+                f"{len(ranked):,} with {axis_desc}).{zoom_note}"
+            )
         st.plotly_chart(  # pyright: ignore[reportUnknownMemberType]
             scatter_fig,
             width="stretch",
             config=theme.plotly_config(interactive=True),
         )
 
-    with chart_r:
-        rh_text, rh_ctrl = st.columns([1.5, 1.4], vertical_alignment="bottom")
-        with rh_text:
-            primitives.section_eyebrow("Top Ranked Candidates")
+    with chart_r, st.container(border=True):
+        primitives.section_eyebrow("Top Ranked Candidates")
+        rh_sub, rh_ctrl = st.columns([1.02, 0.98], vertical_alignment="center")
         with rh_ctrl:
             top_n_choice = st.segmented_control(
                 "Top Candidates Count",
@@ -803,13 +803,15 @@ def _render_discovery_workbench(options: Mapping[str, Any]) -> None:
                 default="Top 15",
                 key="disc_top_n",
                 label_visibility="collapsed",
-                help="Select how many top-ranked candidate proteins to decompose.",
+                width="stretch",
+                help="Select how many top-ranked candidate proteins to show in this chart.",
             )
         top_n_val = _TOP_N_MAP.get(str(top_n_choice or "Top 15"), 15)
-        st.caption(
-            f"Stacked bars decompose the Top {top_n_val} Priority Scores (0 to 1) "
-            "across the 4 weighted axes."
-        )
+        with rh_sub:
+            st.caption(
+                f"Stacked bars decompose the Top {top_n_val} Priority Scores (0 to 1) "
+                "across the 4 weighted axes."
+            )
         top_fig = build_top_candidates_chart(ranked, top_n=top_n_val)
         st.plotly_chart(  # pyright: ignore[reportUnknownMemberType]
             top_fig,
@@ -866,14 +868,14 @@ def _render_discovery_workbench(options: Mapping[str, Any]) -> None:
         gene_b = primitives.fmt_value(target_b.get("gene_symbol"))
         with btn_a:
             if st.button(
-                f"Inspect {gene_a} in Target Deep-Dive",
+                f"Explore {gene_a} Profile",
                 key="disc_open_cmp_a",
                 width="stretch",
             ):
                 state.open_target(acc_a)
         with btn_b:
             if st.button(
-                f"Inspect {gene_b} in Target Deep-Dive",
+                f"Explore {gene_b} Profile",
                 key="disc_open_cmp_b",
                 width="stretch",
             ):
@@ -979,8 +981,12 @@ def _render_discovery_workbench(options: Mapping[str, Any]) -> None:
                     "kidney, bone marrow, or CNS."
                 ),
             ),
-            "AB Readiness": st.column_config.TextColumn(
-                "AB Readiness",
+            "Small-Molecule Readiness": st.column_config.TextColumn(
+                "Small-Molecule Readiness",
+                help="Authoritative Open Targets small-molecule druggability tier.",
+            ),
+            "Antibody Readiness": st.column_config.TextColumn(
+                "Antibody Readiness",
                 help="Authoritative Open Targets antibody tractability tier.",
             ),
             "Compartment": st.column_config.TextColumn(
@@ -990,12 +996,12 @@ def _render_discovery_workbench(options: Mapping[str, Any]) -> None:
                     "primary tissue coverage)."
                 ),
             ),
-            "Ph3+ Drugs": st.column_config.NumberColumn(
-                "Ph3+ Drugs",
+            "Phase 3-4 Drugs": st.column_config.NumberColumn(
+                "Phase 3-4 Drugs",
                 format="%d",
                 help=(
-                    "Uncapped distinct Phase 3+ drugs (includes historical "
-                    "withdrawn Phase 3+ agents)."
+                    "Uncapped distinct Phase 3-4 drugs (includes historical "
+                    "withdrawn Phase 3-4 agents)."
                 ),
             ),
             "All Drugs": st.column_config.NumberColumn(
@@ -1007,26 +1013,27 @@ def _render_discovery_workbench(options: Mapping[str, Any]) -> None:
                 "Top Action",
                 help=(
                     "Pharmacological action type of the highest-phase drug on "
-                    "this protein (NULL if undrugged)."
+                    "this protein (NULL if no clinical drug)."
                 ),
             ),
             "ESM-2 Sim": st.column_config.NumberColumn(
                 "ESM-2 Sim",
                 format="%.3f",
                 help=(
-                    "Whitened ESM-2 cosine to nearest Phase 3+ drugged neighbor "
+                    "Whitened ESM-2 cosine to nearest Phase 3-4 drugged neighbor "
                     "(calibrated threshold >= 0.70; proteome p50 = 0.628)."
                 ),
             ),
         },
     )
 
-    # 7. Provide 1-click drill-down into Page 3 Target Deep-Dive below the table.
+    # 7. Provide 1-click drill-down into Explore a Protein below the table.
     drill_l, drill_r = st.columns([3.8, 1.4], vertical_alignment="bottom")
     option_labels = [_target_option_label(r) for r in ranked[:250]]
     with drill_l:
         chosen_inspect = st.selectbox(
-            "Open full protein dossier (3D structure, ChEMBL pharmacology, expression)",
+            "Inspect full protein profile in Explore a Protein "
+            "(3D shape, organs, diseases, medicines)",
             options=option_labels,
             index=0,
             key="disc_inspect_select",
@@ -1036,7 +1043,7 @@ def _render_discovery_workbench(options: Mapping[str, Any]) -> None:
     inspect_gene = primitives.fmt_value(ranked[chosen_idx].get("gene_symbol"))
     with drill_r:
         if st.button(
-            f"Open {inspect_gene} Deep-Dive",
+            f"Explore {inspect_gene} Profile",
             type="primary",
             key="disc_open_deep_dive",
             width="stretch",

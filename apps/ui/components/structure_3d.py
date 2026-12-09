@@ -52,38 +52,94 @@ def build_structure_viewer_html(
     c_vlow = theme.SEMANTIC.plddt_very_low
     c_path = theme.SEMANTIC.clinvar_pathogenic
     c_ben = theme.CLINVAR_BENIGN_COLOR
+    c_canvas = theme.CHROME.canvas_bg
     c_bg = theme.CHROME.surface_bg
     c_ink = theme.CHROME.ink_primary
     c_muted = theme.CHROME.ink_muted
     c_border = theme.CHROME.border_subtle
     c_backbone = theme.SEMANTIC.null_gray
 
-    # 1. Resolve latest cifUrl via AlphaFold API with fallback to static model_v4.cif.
+    # 1. Build a true color-swatch legend with plain-English meanings for non-experts.
+    if color_mode == "clinvar":
+        legend_title = "ClinVar Mutation Map"
+        legend_cols = 3
+        legend_items = (
+            (c_path, "Pathogenic variant", "Mutation linked to human disease."),
+            (c_ben, "Benign variant", "Harmless natural variation in healthy people."),
+            (c_backbone, "Protein backbone", "Normal folded shape of the protein."),
+        )
+    else:
+        legend_title = "AlphaFold 3D Confidence (pLDDT)"
+        legend_cols = 4
+        legend_items = (
+            (c_vhigh, "Very high (>90)", "Solid, fixed 3D shape; best for drug pockets."),
+            (c_conf, "Confident (70-90)", "Reliable overall fold; minor loops can shift."),
+            (c_low, "Flexible (50-70)", "Soft hinge or loop that bends as it works."),
+            (c_vlow, "Disordered (<50)", "Loose, wiggly ribbon with no single fixed shape."),
+        )
+    swatch_html = "".join(
+        f'<div class="swatch-card">'
+        f'<div class="swatch-head">'
+        f'<span class="swatch-dot" style="background:{col};"></span>'
+        f'<span class="swatch-title">{html.escape(lbl)}</span>'
+        f"</div>"
+        f'<div class="swatch-desc">{html.escape(desc)}</div>'
+        f"</div>"
+        for col, lbl, desc in legend_items
+    )
+
+    # 2. Resolve latest cifUrl via AlphaFold API with fallback to static model_v4.cif.
     return f"""<!DOCTYPE html>
 <html>
 <head>
 <meta charset="utf-8" />
 <script src="https://3Dmol.org/build/3Dmol-min.js"></script>
 <style>
-  html, body {{ margin: 0; padding: 0; background: {c_bg};
+  *, *::before, *::after {{ box-sizing: border-box; }}
+  html, body {{ margin: 0; padding: 0; background: {c_canvas}; overflow: hidden;
                font-family: {theme.TYPOGRAPHY.sans_stack}; }}
-  #wrap {{ position: relative; width: 100%; height: {height}px;
+  #wrap {{ display: flex; flex-direction: column; width: 100%; height: {height}px;
           border-radius: {theme.RADII.tile_px}px; overflow: hidden;
           background: {c_bg}; border: 1px solid {c_border}; }}
+  #stage {{ position: relative; flex: 1 1 auto; min-height: 0; width: 100%; }}
   #viewer {{ width: 100%; height: 100%; position: relative; }}
   #status {{ position: absolute; inset: 0; display: flex; flex-direction: column;
             align-items: center; justify-content: center; text-align: center; padding: 24px;
             color: {c_muted}; font-size: 13px; background: {c_bg}; z-index: 5; }}
   #status strong {{ color: {c_ink}; font-size: 14px; margin-bottom: 6px; }}
+  #legend {{ flex: 0 0 auto; padding: 10px 14px 12px 14px;
+            background: {c_canvas}; border-top: 1px solid {c_border}; }}
+  .legend-top {{ display: flex; align-items: center; justify-content: space-between;
+                gap: 8px; margin-bottom: 8px; }}
+  .legend-eyebrow {{ font-size: 10.5px; font-weight: 600; letter-spacing: 0.06em;
+                    text-transform: uppercase; color: {c_muted}; }}
+  .legend-hint {{ font-size: 11px; color: {c_muted}; white-space: nowrap; }}
+  .swatch-grid {{ display: grid; grid-template-columns: repeat({legend_cols}, minmax(0, 1fr));
+                 gap: 10px; }}
+  .swatch-card {{ min-width: 0; }}
+  .swatch-head {{ display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }}
+  .swatch-dot {{ width: 10px; height: 10px; border-radius: 50%; flex: 0 0 10px;
+                border: 1px solid {c_border}; }}
+  .swatch-title {{ font-size: 11.5px; font-weight: 600; color: {c_ink}; white-space: nowrap; }}
+  .swatch-desc {{ font-size: 11px; line-height: 1.35; color: {c_muted}; }}
 </style>
 </head>
 <body>
 <div id="wrap">
-  <div id="status">
-    <strong>Loading AlphaFold DB model ({safe_acc})</strong>
-    <span>Fetching mmCIF client-side from alphafold.ebi.ac.uk...</span>
+  <div id="stage">
+    <div id="status">
+      <strong>Loading AlphaFold DB model ({safe_acc})</strong>
+      <span>Fetching mmCIF client-side from alphafold.ebi.ac.uk...</span>
+    </div>
+    <div id="viewer"></div>
   </div>
-  <div id="viewer"></div>
+  <div id="legend">
+    <div class="legend-top">
+      <span class="legend-eyebrow">{html.escape(legend_title)}</span>
+      <span class="legend-hint">Drag to rotate | Scroll to zoom</span>
+    </div>
+    <div class="swatch-grid">{swatch_html}</div>
+  </div>
 </div>
 <script>
 (function() {{
@@ -177,4 +233,4 @@ def render_structure_viewer(
         benign_positions=benign_positions,
         height=height,
     )
-    components.html(markup, height=height + 6, scrolling=False)
+    components.html(markup, height=height, scrolling=False)

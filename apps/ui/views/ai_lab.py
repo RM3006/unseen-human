@@ -54,14 +54,36 @@ def _load_llm_eval() -> list[dict[str, Any]]:
     return data.fetch_llm_eval_summary(state.get_conn())
 
 
+_TRANSFER_STATUS_OPTIONS: tuple[str, ...] = (
+    "No Clinical Drug",
+    "Early Clinical (Phase 1-2)",
+    "All",
+)
+_TRANSFER_STATUS_TO_DB: dict[str, str] = {
+    "No Clinical Drug": "Undrugged",
+    "Early Clinical (Phase 1-2)": "Early Clinical (Ph1-2)",
+    "All": "All",
+}
+_TRANSFER_DB_TO_LABEL: dict[str, str] = {
+    "Undrugged": "No Clinical Drug",
+    "Early Clinical (Ph1-2)": "Early Clinical (Phase 1-2)",
+}
+
+
+def _format_transfer_status(raw_status: Any) -> str:
+    """Map database transfer status values to unified cross-page clinical labels."""
+    text = str(raw_status or "")
+    return _TRANSFER_DB_TO_LABEL.get(text, primitives.fmt_value(raw_status))
+
+
 def build_transfer_scatter(rows: Sequence[Mapping[str, Any]]) -> go.Figure:
     """Plot whitened ESM-2 similarity vs. human genetic support for transfer candidates."""
     fig = go.Figure()
-    for status, color in (
-        ("Undrugged", theme.CHROME.ink_primary),
-        ("Early Clinical (Ph1-2)", theme.SEMANTIC.protein),
+    for db_status, display_label, color in (
+        ("Undrugged", "No Clinical Drug", theme.CHROME.ink_primary),
+        ("Early Clinical (Ph1-2)", "Early Clinical (Phase 1-2)", theme.SEMANTIC.protein),
     ):
-        pts = [r for r in rows if r.get("candidate_clinical_status") == status]
+        pts = [r for r in rows if r.get("candidate_clinical_status") == db_status]
         if not pts:
             continue
         xs = [float(r["esm2_similarity"]) for r in pts]
@@ -87,7 +109,7 @@ def build_transfer_scatter(rows: Sequence[Mapping[str, Any]]) -> go.Figure:
         ]
         fig.add_trace(  # pyright: ignore[reportUnknownMemberType]
             go.Scattergl(
-                name=f"{status} ({len(pts):,})",
+                name=f"{display_label} ({len(pts):,})",
                 x=xs,
                 y=ys,
                 mode="markers",
@@ -320,14 +342,14 @@ def _render_tab_transfer() -> None:
     """Tab 1: Whitened ESM-2 Druggability Transfer explorer."""
     areas = _load_transfer_areas()
     with st.container(key="atlas_filter_bar"):
-        c1, c2, c3, c4 = st.columns([2.0, 2.0, 1.8, 1.4], vertical_alignment="bottom")
+        c1, c2, c3, c4 = st.columns([2.35, 1.85, 1.75, 1.35], vertical_alignment="bottom")
         with c1:
             status_choice = st.segmented_control(
-                "Candidate Clinical Status",
-                options=("Undrugged", "Early Clinical (Ph1-2)", "All"),
-                default="Undrugged",
+                "Drug Status",
+                options=_TRANSFER_STATUS_OPTIONS,
+                default="No Clinical Drug",
                 key="ai_tr_status",
-                help="Defaults strictly to Undrugged proteins with zero clinical drug trials.",
+                help="Defaults strictly to proteins with zero clinical drug trials.",
             )
         with c2:
             area_choice = st.selectbox(
@@ -357,8 +379,10 @@ def _render_tab_transfer() -> None:
                 help="Hide candidate or neighbor pairs where sequence_length > 1,022 aa.",
             )
 
+    status_label = str(status_choice or "No Clinical Drug")
+    db_status = _TRANSFER_STATUS_TO_DB.get(status_label, "Undrugged")
     rows = _load_transfer_rows(
-        str(status_choice or "Undrugged"),
+        db_status,
         None if area_choice == "All therapeutic areas" else area_choice,
         min_sim,
         excl_trunc,
@@ -376,15 +400,15 @@ def _render_tab_transfer() -> None:
                 value=primitives.fmt_number(len(rows), decimals=0),
                 caption="Candidate-neighbor pairs",
                 help_text=(
-                    "Genetically supported candidates paired with Phase 3+ non-withdrawn "
+                    "Genetically supported candidates paired with Phase 3-4 non-withdrawn "
                     "small-molecule targets."
                 ),
             ),
             primitives.KpiItem(
                 label="Unique Candidates",
                 value=primitives.fmt_number(unique_cands, decimals=0),
-                caption=f"Scope: {status_choice or 'Undrugged'}",
-                help_text="Distinct undrugged or early-clinical human proteins surfaced.",
+                caption=f"Scope: {status_label}",
+                help_text="Distinct proteins with no clinical drug or Phase 1-2 trials surfaced.",
             ),
             primitives.KpiItem(
                 label="Shared Pfam Domain",
@@ -416,8 +440,8 @@ def _render_tab_transfer() -> None:
 
     primitives.section_eyebrow("Sequence-Homology Hypothesis Landscape")
     st.caption(
-        "Each dot pairs a genetically supported candidate with its closest Phase 3+ small-molecule "
-        "drugged neighbor in whitened ESM-2 space."
+        "Each dot pairs a genetically supported candidate with its closest Phase 3-4 "
+        "small-molecule drugged neighbor in whitened ESM-2 space."
     )
     st.plotly_chart(  # pyright: ignore[reportUnknownMemberType]
         build_transfer_scatter(rows),
@@ -430,7 +454,7 @@ def _render_tab_transfer() -> None:
         {
             "Candidate": primitives.fmt_value(r.get("gene_symbol")),
             "UniProt ID": str(r["undrugged_accession"]),
-            "Status": str(r["candidate_clinical_status"]),
+            "Status": _format_transfer_status(r.get("candidate_clinical_status")),
             "Top Disease": primitives.fmt_value(r.get("top_disease_name")),
             "Genetics": round(
                 min(
@@ -477,11 +501,11 @@ def _render_tab_transfer() -> None:
         for r in rows[:200]
     ]
     picked = dl.selectbox(
-        "Inspect candidate in Target Deep-Dive", options=opts, index=0, key="ai_tr_pick"
+        "Inspect candidate in Explore a Protein", options=opts, index=0, key="ai_tr_pick"
     )
     picked_acc = str(rows[opts.index(picked)]["undrugged_accession"])
     picked_gene = primitives.fmt_value(rows[opts.index(picked)].get("gene_symbol"))
-    if dr.button(f"Open {picked_gene} Deep-Dive", type="primary", key="ai_tr_go", width="stretch"):
+    if dr.button(f"Explore {picked_gene} Profile", type="primary", key="ai_tr_go", width="stretch"):
         state.open_target(picked_acc)
 
     primitives.disclosure_note(
@@ -729,8 +753,8 @@ def _render_tab_release_tracker() -> None:
                     "Epoch": str(d["schema_epoch"]),
                     "Gene": primitives.fmt_value(d.get("gene_symbol")),
                     "Drug": primitives.fmt_value(d.get("drug_name") or d.get("chembl_id")),
-                    "Old Ph": d.get("phase_old"),
-                    "New Ph": d.get("phase_new"),
+                    "Old Phase": d.get("phase_old"),
+                    "New Phase": d.get("phase_new"),
                     "Label": str(d["change_label"]),
                 }
                 for d in drug_changes[:400]
@@ -844,8 +868,9 @@ def _render_tab_llm_audit() -> None:
     primitives.disclosure_note(
         "Same-Model Judge Caveat: Faithfulness auditing used the same LLM family as generation, "
         "which can under-report subtle hallucinations compared with domain-expert review. "
-        "Target Deep-Dive therefore always displays authoritative UniProt function_raw as "
-        "primary text and places the plain-English AI summary in a labeled expander.",
+        "Explore a Protein therefore pairs every plain-English summary with an expandable "
+        "authoritative UniProt technical reference drawer and full raw text in Expert "
+        "Evidence Mode.",
         label="Evaluation Methodology Caveat",
     )
 

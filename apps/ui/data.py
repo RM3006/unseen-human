@@ -830,6 +830,19 @@ def fetch_atlas_points_v2(conn: duckdb.DuckDBPyConnection) -> list[dict[str, Any
     return records
 
 
+def fetch_active_organ_counts(conn: duckdb.DuckDBPyConnection) -> dict[str, int]:
+    """Return {uniprot_accession: count of healthy organs with ntpm >= 1.0}."""
+    sql = """
+    SELECT uniprot_accession, COUNT(*) AS active_organs
+    FROM fact_protein_tissue
+    WHERE ntpm >= 1.0
+    GROUP BY uniprot_accession
+    """
+    with _query_cursor(conn) as cursor:
+        rows = cursor.execute(sql).fetchall()
+    return {str(r[0]): int(r[1]) for r in rows}
+
+
 # ---------------------------------------------------------------------------
 # v2 Page 3: Target Deep-Dive Queries
 # ---------------------------------------------------------------------------
@@ -1427,3 +1440,228 @@ def fetch_llm_eval_summary(conn: duckdb.DuckDBPyConnection) -> list[dict[str, An
         columns = [desc[0] for desc in res.description]
         rows = res.fetchall()
     return [dict(zip(columns, raw, strict=True)) for raw in rows]
+
+
+# ---------------------------------------------------------------------------
+# v2 Editorial Story & Clinical Pipeline Queries (Pages 1 and 2)
+# ---------------------------------------------------------------------------
+
+
+def fetch_proteome_drug_breakdown(conn: duckdb.DuckDBPyConnection) -> dict[str, int]:
+    """Return proteome-wide counts of Phase 3+ treated, early-trial, and untapped proteins."""
+    sql = """
+    WITH drug_status AS (
+        SELECT
+            fdt.uniprot_accession,
+            MAX(d.max_phase) AS max_phase
+        FROM fact_drug_target_disease fdt
+        INNER JOIN dim_drug d ON fdt.chembl_id = d.chembl_id
+        GROUP BY fdt.uniprot_accession
+    )
+    SELECT
+        COUNT(*) AS total_proteins,
+        COUNT(CASE WHEN ds.max_phase >= 3 THEN 1 END) AS treated_ph3plus,
+        COUNT(CASE WHEN ds.max_phase IS NOT NULL AND ds.max_phase < 3 THEN 1 END) AS early_trials,
+        COUNT(CASE WHEN ds.max_phase IS NULL THEN 1 END) AS untapped
+    FROM dim_protein p
+    LEFT JOIN drug_status ds ON p.uniprot_accession = ds.uniprot_accession
+    """
+    with _query_cursor(conn) as cursor:
+        row = cursor.execute(sql).fetchone()
+    if row is None:
+        return {"total_proteins": 0, "treated_ph3plus": 0, "early_trials": 0, "untapped": 0}
+    return {
+        "total_proteins": int(row[0]),
+        "treated_ph3plus": int(row[1]),
+        "early_trials": int(row[2]),
+        "untapped": int(row[3]),
+    }
+
+
+def fetch_story_disease_snapshot(
+    conn: duckdb.DuckDBPyConnection, efo_id: str, *, top_n: int = 30
+) -> dict[str, Any]:
+    """Return drug-coverage breakdown and top linked proteins for a single disease."""
+    counts_sql = """
+    SELECT
+        COUNT(*) AS total_linked,
+        COUNT(CASE WHEN total_drugs_phase3plus > 0 THEN 1 END) AS treated_ph3plus,
+        COUNT(
+            CASE WHEN total_drugs_phase3plus = 0 AND total_drugs_any_phase > 0 THEN 1 END
+        ) AS early_trials,
+        COUNT(CASE WHEN total_drugs_any_phase = 0 THEN 1 END) AS untapped
+    FROM mart_target_prioritization
+    WHERE efo_id = ?
+    """
+    top_sql = """
+    SELECT
+        m.uniprot_accession,
+        m.gene_symbol,
+        m.protein_name,
+        m.family_group,
+        m.disease_name,
+        m.overall_score,
+        m.genetic_score,
+        m.somatic_score,
+        m.total_drugs_phase3plus,
+        m.total_drugs_any_phase,
+        m.max_drug_phase,
+        m.top_action_type,
+        m.top_tissue,
+        p.tagline,
+        p.function_friendly
+    FROM mart_target_prioritization m
+    INNER JOIN dim_protein p ON m.uniprot_accession = p.uniprot_accession
+    WHERE m.efo_id = ?
+    ORDER BY
+        m.overall_score DESC,
+        (COALESCE(m.genetic_score, 0) + COALESCE(m.somatic_score, 0)) DESC
+    LIMIT ?
+    """
+    with _query_cursor(conn) as cursor:
+        cnt_row = cursor.execute(counts_sql, [efo_id]).fetchone()
+        top_res = cursor.execute(top_sql, [efo_id, top_n])
+        top_cols = [d[0] for d in top_res.description]
+        top_rows = top_res.fetchall()
+
+    float_cols = {"overall_score", "genetic_score", "somatic_score"}
+    proteins: list[dict[str, Any]] = []
+    for raw in top_rows:
+        rec = dict(zip(top_cols, raw, strict=True))
+        for col in float_cols:
+            rec[col] = _coerce_float(rec[col])
+        proteins.append(rec)
+
+    if cnt_row is None:
+        return {
+            "total_linked": 0,
+            "treated_ph3plus": 0,
+            "early_trials": 0,
+            "untapped": 0,
+            "top_proteins": [],
+        }
+    return {
+        "total_linked": int(cnt_row[0]),
+        "treated_ph3plus": int(cnt_row[1]),
+        "early_trials": int(cnt_row[2]),
+        "untapped": int(cnt_row[3]),
+        "top_proteins": proteins,
+    }
+
+
+def fetch_story_umap_points(conn: duckdb.DuckDBPyConnection) -> list[dict[str, Any]]:
+    """Return lightweight 20k ESM-2 UMAP coordinates for the Story Chapter 3 map."""
+    sql = """
+    SELECT
+        uniprot_accession,
+        gene_symbol,
+        protein_name,
+        family_group,
+        umap_x,
+        umap_y,
+        total_drugs_phase3plus
+    FROM mart_atlas_points
+    """
+    with _query_cursor(conn) as cursor:
+        res = cursor.execute(sql)
+        cols = [d[0] for d in res.description]
+        rows = res.fetchall()
+    out: list[dict[str, Any]] = []
+    for raw in rows:
+        rec = dict(zip(cols, raw, strict=True))
+        rec["umap_x"] = _coerce_float(rec["umap_x"])
+        rec["umap_y"] = _coerce_float(rec["umap_y"])
+        out.append(rec)
+    return out
+
+
+def fetch_disease_clinical_pipeline(
+    conn: duckdb.DuckDBPyConnection,
+    accession: str,
+    efo_id: str,
+    *,
+    top_proteins_limit: int = 15,
+) -> dict[str, Any]:
+    """Return disease-specific drug phases, ranked disease proteins, and release history."""
+    drugs_sql = """
+    SELECT
+        d.chembl_id,
+        d.drug_name,
+        d.max_phase,
+        MAX(fdt.target_max_phase) AS target_max_phase,
+        d.modality,
+        STRING_AGG(DISTINCT fdt.mechanism_of_action, '; ') AS mechanism_of_action,
+        STRING_AGG(DISTINCT fdt.action_type, '; ') AS action_type,
+        d.has_been_withdrawn,
+        d.has_black_box_warning,
+        BOOL_OR(fdt.efo_id = ?) AS matches_disease
+    FROM fact_drug_target_disease fdt
+    INNER JOIN dim_drug d ON fdt.chembl_id = d.chembl_id
+    WHERE fdt.uniprot_accession = ?
+    GROUP BY
+        d.chembl_id,
+        d.drug_name,
+        d.max_phase,
+        d.modality,
+        d.has_been_withdrawn,
+        d.has_black_box_warning
+    ORDER BY
+        BOOL_OR(fdt.efo_id = ?) DESC,
+        COALESCE(MAX(fdt.target_max_phase), d.max_phase, -1) DESC,
+        d.drug_name ASC
+    """
+    ranked_sql = """
+    SELECT
+        uniprot_accession,
+        gene_symbol,
+        protein_name,
+        overall_score,
+        max_drug_phase,
+        total_drugs_phase3plus,
+        total_drugs_any_phase,
+        top_action_type
+    FROM mart_target_prioritization
+    WHERE efo_id = ?
+    ORDER BY overall_score DESC, total_drugs_phase3plus DESC, uniprot_accession ASC
+    LIMIT ?
+    """
+    history_sql = """
+    SELECT
+        release_from,
+        release_to,
+        schema_epoch,
+        chembl_id,
+        drug_name,
+        phase_old,
+        phase_new,
+        change_label
+    FROM mart_release_diff
+    WHERE diff_type = 'drug_phase_change'
+      AND uniprot_accession = ?
+    ORDER BY release_to DESC, drug_name ASC
+    LIMIT 20
+    """
+    with _query_cursor(conn) as cursor:
+        d_res = cursor.execute(drugs_sql, [efo_id, accession, efo_id])
+        d_cols = [d[0] for d in d_res.description]
+        d_rows = d_res.fetchall()
+
+        r_res = cursor.execute(ranked_sql, [efo_id, top_proteins_limit])
+        r_cols = [d[0] for d in r_res.description]
+        r_rows = r_res.fetchall()
+
+        h_res = cursor.execute(history_sql, [accession])
+        h_cols = [d[0] for d in h_res.description]
+        h_rows = h_res.fetchall()
+
+    top_proteins: list[dict[str, Any]] = []
+    for raw in r_rows:
+        rec = dict(zip(r_cols, raw, strict=True))
+        rec["overall_score"] = _coerce_float(rec["overall_score"])
+        top_proteins.append(rec)
+
+    return {
+        "drugs": [dict(zip(d_cols, r, strict=True)) for r in d_rows],
+        "top_disease_proteins": top_proteins,
+        "phase_history": [dict(zip(h_cols, r, strict=True)) for r in h_rows],
+    }

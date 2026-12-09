@@ -1056,10 +1056,10 @@ def render() -> None:
                 label="Clinical Drugs",
                 value=f"{int(profile.get('total_drugs_phase3plus') or 0):,} / "
                 f"{int(profile.get('total_drugs_any_phase') or 0):,}",
-                caption="Ph3+ / Any clinical phase",
+                caption="Phase 3-4 / All clinical phases",
                 help_text=(
-                    "True uncapped distinct drugs targeting this protein (Ph3+ includes "
-                    "historical withdrawn Phase 3+ agents)."
+                    "True uncapped distinct drugs targeting this protein (Phase 3-4 includes "
+                    "historical withdrawn Phase 3-4 agents)."
                 ),
             ),
             primitives.KpiItem(

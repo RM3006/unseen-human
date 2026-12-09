@@ -46,7 +46,7 @@ _BANNED_MOTION_TOKENS = ("@keyframes", "translateY")
 _BANNED_WEB_FONT_HOSTS = ("fonts.googleapis.com", "fonts.gstatic.com", "use.typekit.net")
 _BANNED_STREAMLIT_ANIMATIONS = frozenset({"balloons", "snow", "toast"})
 _BANNED_PAGE_ALERTS = frozenset({"info", "warning", "success"})
-_HTML_ALLOWLIST = frozenset({"theme.py", "primitives.py", "structure_3d.py"})
+_HTML_ALLOWLIST = frozenset({"theme.py", "primitives.py", "structure_3d.py", "body_map.py"})
 _TAB1_ISOLATION_ALLOWLIST = frozenset(
     {"theme.py", "target.py", "structure_3d.py", "variant_track.py"}
 )
@@ -220,7 +220,7 @@ def test_spacing_radii_and_kpi_ceiling() -> None:
     assert theme_cfg["paddingTop"] == f"{theme.SPACING.page_pad_top_px}px"
     assert theme_cfg["showWidgetBorder"] is False
     assert theme.SPACING.page_pad_x_css in theme.GLOBAL_CSS
-    assert "max-width: none" in theme.GLOBAL_CSS
+    assert f"max-width: {theme.SPACING.content_max_width_px}px" in theme.GLOBAL_CSS
 
     # 1. Verify KPI strip enforces 1..5 density ceiling.
     valid_items = [primitives.KpiItem(label=f"KPI {i}", value=str(i)) for i in range(5)]

@@ -197,10 +197,10 @@ def compute_priority_breakdown(
 def clinical_status_bucket(row: Mapping[str, Any]) -> str:
     """Return plain-English clinical development status for a human protein."""
     if int(row.get("total_drugs_phase3plus") or 0) > 0:
-        return "Approved / Phase 3+"
+        return "Drugged (Phase 3-4)"
     if int(row.get("total_drugs_any_phase") or 0) > 0:
         return "Early Clinical (Phase 1-2)"
-    return "Untapped (No Clinical Drug)"
+    return "No Clinical Drug"
 
 
 def score_and_rank_targets(
@@ -293,7 +293,7 @@ def build_comparison_rows(
             primitives.fmt_number(target_b.get("overall_score"), decimals=2),
         ),
         _pair(
-            "gnomAD LOEUF (lower = more constrained)",
+            "Gene Tolerance (gnomAD LOEUF)",
             primitives.fmt_number(target_a.get("loeuf_score"), decimals=2),
             primitives.fmt_number(target_b.get("loeuf_score"), decimals=2),
         ),
@@ -312,7 +312,7 @@ def build_comparison_rows(
             else _bool_label(target_b.get("has_safety_liability")),
         ),
         _pair(
-            "HPA Tau Specificity",
+            "Organ Focus (HPA Tau)",
             primitives.fmt_number(target_a.get("tissue_specificity_tau"), decimals=2),
             primitives.fmt_number(target_b.get("tissue_specificity_tau"), decimals=2),
         ),
@@ -331,12 +331,12 @@ def build_comparison_rows(
             primitives.fmt_number(target_b.get("max_tissue_ntpm"), decimals=1),
         ),
         _pair(
-            "SM Tractability Tier",
+            "Small-Molecule Readiness",
             primitives.fmt_value(target_a.get("sm_tractability_tier")),
             primitives.fmt_value(target_b.get("sm_tractability_tier")),
         ),
         _pair(
-            "AB Accessibility Tier",
+            "Antibody Readiness",
             primitives.fmt_value(target_a.get("ab_tractability_tier")),
             primitives.fmt_value(target_b.get("ab_tractability_tier")),
         ),
@@ -358,7 +358,7 @@ def build_comparison_rows(
             primitives.fmt_number(target_b.get("pdb_count"), decimals=0),
         ),
         _pair(
-            "Clinical Drugs (Ph3+ / Any Phase)",
+            "Clinical Drugs (Phase 3-4 / All Phases)",
             f"{primitives.fmt_number(target_a.get('total_drugs_phase3plus'), decimals=0)} / "
             f"{primitives.fmt_number(target_a.get('total_drugs_any_phase'), decimals=0)}",
             f"{primitives.fmt_number(target_b.get('total_drugs_phase3plus'), decimals=0)} / "
@@ -370,7 +370,7 @@ def build_comparison_rows(
             primitives.fmt_value(target_b.get("top_action_type")),
         ),
         _pair(
-            "Whitened ESM-2 Nearest Drugged Sim",
+            "Whitened ESM-2 Nearest Phase 3-4 Sim",
             primitives.fmt_number(target_a.get("nearest_drugged_neighbor_sim"), decimals=3),
             primitives.fmt_number(target_b.get("nearest_drugged_neighbor_sim"), decimals=3),
         ),

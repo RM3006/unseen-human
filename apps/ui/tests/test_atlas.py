@@ -1,5 +1,6 @@
 """Value-checking tests for Page 2 Proteome Atlas queries, UMAP, and fold enrichment."""
 
+import html
 from collections.abc import Iterator
 from typing import Any, cast
 
@@ -7,6 +8,7 @@ import duckdb
 import pytest
 
 from apps.ui import data, enrichment, theme
+from apps.ui.components import primitives
 from apps.ui.views import atlas
 
 _ATLAS_FIXTURE_SQL = """
@@ -63,6 +65,17 @@ INSERT INTO mart_atlas_points VALUES
 ('Q44444','UNK2','Uncharacterized protein 2','Unclassified',5.1,-5.1,FALSE,0,NULL,NULL,
  0.0,NULL,NULL,'Unknown','None','None',
  FALSE,FALSE,FALSE,FALSE,FALSE,0,0,0,NULL,NULL);
+
+CREATE TABLE fact_protein_tissue (
+    uniprot_accession VARCHAR,
+    tissue_name VARCHAR,
+    ntpm DOUBLE
+);
+INSERT INTO fact_protein_tissue VALUES
+('P00533','placenta',61.8),
+('P00533','skin',48.4),
+('P00533','testis',0.4),
+('P01308','pancreas',12500.0);
 """
 
 
@@ -122,3 +135,37 @@ def test_atlas_umap_overlays_and_null_gray_layer(
         assert fig_dict["layout"]["hoverlabel"]["bgcolor"] == theme.CHROME.canvas_bg
         for trace in fig_dict["data"]:
             assert "<extra></extra>" in trace["hovertemplate"]
+
+    # 3. Verify every Color Map By overlay has a live-counted unified legend panel.
+    for color_opt in atlas._COLOR_BY_OPTIONS:  # pyright: ignore[reportPrivateUsage]
+        eyebrow, summary, items = atlas.overlay_legend_guide(color_opt, points)
+        assert eyebrow and summary and len(items) >= 2
+        markup = primitives.render_map_legend_panel_html(eyebrow, summary, items)
+        assert html.escape(eyebrow) in markup
+    _, _, sm_items = atlas.overlay_legend_guide("Small-Molecule Readiness", points)
+    assert any(i.title == "Discovery Precedence" for i in sm_items)
+    assert "<script>" not in primitives.render_legend_guide_html(
+        "<script>x</script>", "summary", [primitives.LegendGuideItem("t", "<script>y</script>")]
+    )
+
+    # 4. Verify 2D UMAP k-nearest neighbors, active organ counts, and Slate Blue bar chart.
+    neighbors = atlas.find_umap_neighbors(points, "P00533", k=3)
+    assert [n["uniprot_accession"] for n in neighbors] == ["P00533", "P04626", "P06213"]
+
+    organ_counts = data.fetch_active_organ_counts(atlas_conn)
+    assert organ_counts == {"P00533": 2, "P01308": 1}
+
+    bar_dict = cast(dict[str, Any], bar_fig.to_dict())  # pyright: ignore[reportUnknownMemberType]
+    assert bar_dict["data"][0]["marker"]["color"] == theme.SEMANTIC.protein
+    assert "2.67x" in bar_dict["data"][0]["text"][0]
+
+    # 5. Verify explicit ranking defaults to Most Linked Diseases and supports Tau / organs sorts.
+    by_dis = atlas.sort_atlas_rows(
+        points, sort_by="Most Linked Diseases", organ_counts=organ_counts
+    )
+    assert by_dis[0]["uniprot_accession"] == "P00533"
+    by_tau = atlas.sort_atlas_rows(
+        points, sort_by="Most Organ-Focused (Tau)", organ_counts=organ_counts
+    )
+    assert by_tau[0]["uniprot_accession"] == "P01308"
+    assert by_tau[-1]["tissue_specificity_tau"] is None

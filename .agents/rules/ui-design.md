@@ -21,7 +21,7 @@ All Streamlit UI code in `apps/ui/` MUST obey this contract. Token definitions l
 - **Bio identifiers:** Always render accessions/IDs (`P00533`, `CHEMBL25`, `EFO_0000311`, `PF00017`, `p.L858R`) in monospace; render gene symbols (`EGFR`, `DRD2`) in bold UI sans.
 
 ## 3. Spacing, Density & Geometry
-- **Top navigation:** `st.navigation(..., position="top")` with `layout="wide"` and large responsive horizontal margins (`clamp(24px, 4vw, 64px)`). No permanent left sidebar rail.
+- **Top navigation:** `st.navigation(..., position="top")` with `layout="wide"` and a centered `1260px` editorial column (`clamp(24px, 4vw, 56px)` padding, prose capped at `720px`). No permanent left sidebar rail.
 - **Apple crisp radii:** `12px` tonal tiles, `8px` controls/buttons/dataframes (`baseRadius`), `999px` filter pills and badges.
 - **4px/8px spacing grid:** `24px` top pad, `32px` section gap, `16px` grid gap, `20px` card pad, `8px` control gap.
 - **Compact workbench density:** Every `st.dataframe` MUST set `hide_index=True` (default viewport `440px`); inline filter bars stay 1 to 2 rows inside one `#E8E8ED` tray with `#FFFFFF` controls; KPI strips hold at most `5` KPIs (`primitives.kpi_strip`, with plain-English labels and `?` hover tooltips).

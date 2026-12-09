@@ -68,14 +68,32 @@ def current_accession() -> str:
     return DEFAULT_ACCESSION
 
 
+def open_page(page_key: str) -> None:
+    """Switch cleanly to another registered workbench page."""
+    raw_pages = st.session_state.get(_PAGES_KEY)
+    if isinstance(raw_pages, dict):
+        pages = cast(dict[str, Any], raw_pages)
+        if page_key in pages:
+            st.switch_page(pages[page_key])
+
+
+def set_accession(accession: str) -> None:
+    """Update the active UniProt accession in both session state and URL query params."""
+    cleaned = accession.strip()
+    if cleaned:
+        st.session_state[_ACCESSION_KEY] = cleaned
+        st.query_params["accession"] = cleaned
+
+
 def open_target(accession: str) -> None:
-    """Navigate to Page 3 Target Deep-Dive for the requested UniProt accession."""
+    """Navigate to Explore a Protein for the requested UniProt accession."""
     cleaned = accession.strip()
     st.session_state[_ACCESSION_KEY] = cleaned
     raw_pages = st.session_state.get(_PAGES_KEY)
     if isinstance(raw_pages, dict):
         pages = cast(dict[str, Any], raw_pages)
-        if "target" in pages:
-            st.switch_page(pages["target"], query_params={"accession": cleaned})
+        dest_key = "protein" if "protein" in pages else "target"
+        if dest_key in pages:
+            st.switch_page(pages[dest_key], query_params={"accession": cleaned})
     st.query_params["accession"] = cleaned
     st.rerun()
