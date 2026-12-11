@@ -131,7 +131,9 @@ flowchart LR
 
 ## 6. Streamlit Multi-Page Workbench Redesign
 
-### 4 Pages via `st.navigation`
+> **Shipped Phase 4 layout (`apps/ui/app.py`):** Implemented as 4 `st.navigation` pages — **1. Story** (`views/story.py`), **2. Explore a Protein** (`views/protein.py`), **3. Proteome Map** (`views/map_view.py`), and **4. Expert Lab** (`views/expert.py`, embedding Target Prioritizer from `views/discover.py` plus Druggability Transfer, ClinVar Benchmark, and Release Tracker from `views/ai_lab.py`). The specialist 4-tab dossier (`views/target.py`) is held on deck for v3.
+
+### 4 Planned Pages via `st.navigation` (Pre-Phase-4 Spec)
 
 | Page | Workflow | Key Components & Scientific Guardrails |
 |---|---|---|
@@ -171,10 +173,10 @@ flowchart LR
 3. Build `mart_druggability_transfer` (ESM-2 undrugged-neighbor discovery).
 4. Upgrade [rewrites.py](../pipelines/unseen_human/assets/llm/rewrites.py) to structured outputs + add `llm_rewrite_eval` faithfulness check.
 
-### Phase 4 — Streamlit Multi-Page Workbench Overhaul
-1. Refactor [apps/ui/app.py](../apps/ui/app.py) into `st.navigation` pages (`discover.py`, `atlas.py`, `target.py`, `ai_lab.py`) + modular components + `@st.fragment`, enforcing every scientific guardrail locked in Section 6 above.
-2. Add **3D AlphaFold viewer** (`py3Dmol` with apo/precursor/`pLDDT != druggability` caption, experimental `pdb_count` badge, and ClinVar `review_stars >= 1` hotspots), **STRING Functional/Physical PPI subnetwork**, **HPA bulk mRNA organ expression chart** (`1.0 nTPM` floor), **faceted ChEMBL pharmacology & `fact_target_safety` liability panels**, **8-channel evidence breakdown**, **1D ClinVar + ESM-2 LLR primary sequence track** (with Kyte-Doolittle in collapsed reference expander), and **epoch-safe `mart_release_diff` + LLM faithfulness audit cards**.
-3. Add peak-RAM (< 500 MB) and query-latency tests; update the 90-second Guided Tour.
+### Phase 4 — Streamlit Multi-Page Workbench Overhaul *(Shipped)*
+1. Refactored [apps/ui/app.py](../apps/ui/app.py) into `st.navigation` pages (`story.py`, `protein.py`, `map_view.py`, `expert.py` wrapping `discover.py` and `ai_lab.py`; `target.py` held for v3) + modular `components/` + `@st.fragment`, enforcing every scientific guardrail locked in Section 6 above.
+2. Added **3D AlphaFold viewer** (`3Dmol.js` with apo/precursor/`pLDDT != druggability` caption and ClinVar `review_stars >= 1` support), **HPA bulk mRNA organ silhouette & chart** (`1.0 nTPM` floor), **clinical pipeline & ChEMBL/safety views**, **8-channel evidence breakdown**, and **epoch-safe `mart_release_diff` + LLM faithfulness audit cards**.
+3. Added peak-RAM (< 500 MB) and query-latency (< 50 ms) tests in `apps/ui/tests/test_performance.py`; updated the 90-second Guided Tour.
 
 ### Phase 5 — Operational Polish & Portfolio Packaging
 1. Add GitHub Actions upstream release-detection workflow.

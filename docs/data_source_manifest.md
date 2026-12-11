@@ -364,7 +364,7 @@ ChEMBL is EMBL-EBI's database of bioactive molecules with drug-like properties. 
 ### Why we need it
 
 1. Populates `dim_protein.chembl_target_id` across human single-protein targets (**6,244** proteins matched).
-2. Populates `fact_bioactivity` (**2,027,554** aggregated `(chembl_id, uniprot_accession, standard_type)` rows across **4,717** human proteins) with `median_pchembl`, `assay_count`, and `min_ic50_nm`.
+2. Populates `fact_bioactivity` (**1,377,513** aggregated `(chembl_id, uniprot_accession, standard_type, assay_type)` rows across **4,717** human proteins) with `median_pchembl`, `median_value_nm`, `assay_count`, `max_confidence_score`, `is_clinical_drug`, and `n_active_targets`.
 
 ### How we ingest it
 
@@ -469,7 +469,7 @@ Every value on the card has a traceable provenance. That's the test of a working
 - **DisGeNET** — superseded by Open Targets, which already includes DisGeNET evidence with a CC0 license.
 - **OMIM** — commercially licensed; Open Targets aggregates the freely redistributable subset.
 - **KEGG pathways** — commercially restricted for bulk automation; **Reactome** provides CC0 pathway coverage instead.
-- **AlphaFold DB** — 0 MB stored in the warehouse; planned for client-side `.cif` fetch in Phase 4.
+- **AlphaFold DB** — 0 MB stored in the warehouse; fetched client-side as mmCIF via 3Dmol.js in Explore a Protein (Page 2).
 - **PubMed abstracts** — out of scope (story-card narratives are curated or Claude Haiku 5.5 rewrites of UniProt `FUNCTION`).
 - **GTEx** — bulk tissue RNA coverage is handled more cleanly via HPA `rna_tissue_consensus.tsv`.
 
@@ -477,7 +477,7 @@ Every value on the card has a traceable provenance. That's the test of a working
 
 ## Gold warehouse schema (`models/marts/`)
 
-All 18 Gold tables enforce `contract: enforced: true` in `models/marts/_schema.yml`, alongside two SCD Type 2 snapshot tables in `snapshots.*`:
+All 20 Gold tables enforce `contract: enforced: true` in `models/marts/_schema.yml`, alongside two SCD Type 2 snapshot tables in `snapshots.*`:
 
 - **Dimensions**:
   - `dim_protein` (`20,429` rows): anchor table (`uniprot_accession`, `gene_symbol`, `protein_name`, `sequence_length`, `sequence`, `pfam_id`, `function_raw`, `function_friendly`, `tagline`, `is_curated`, `ensembl_gene_id`, `string_protein_id`, `chembl_target_id`, `loeuf_score`, `pli_score`, `mis_z_score`, `is_druggable_sm`, `is_druggable_ab`, `has_safety_liability`, `tissue_specificity_tau`, `top_tissue`, `tissue_specificity`, `tissue_distribution`, `protein_class`, `subcellular_location`, `family_group`, `updated_at`).
@@ -487,17 +487,19 @@ All 18 Gold tables enforce `contract: enforced: true` in `models/marts/_schema.y
   - `fact_protein_tissue` (`981,037` rows): `(uniprot_accession, tissue_name, ntpm, tissue_rank)`.
   - `fact_interaction` (`226,495` rows): `(uniprot_a, uniprot_b, combined_score)` unordered pairs with `combined_score >= 700`.
   - `fact_protein_disease` (`697,330` rows): `(uniprot_accession, efo_id, overall_score)` filtered to `overall_score >= 0.1`.
-  - `fact_protein_disease_evidence` (`4,346,458` rows): `(uniprot_accession, efo_id, genetic_score, somatic_score, known_drug_score, literature_score, rna_score)`.
+  - `fact_protein_disease_evidence` (`697,330` rows): `(uniprot_accession, efo_id)` 8-channel scores (`genetic_score`, `somatic_score`, `known_drug_score`, `functional_score`, `animal_model_score`, `rna_score`, `literature_score`, `pathway_score`) pruned to `overall_score >= 0.1` pairs.
   - `fact_protein_aa_composition` (`408,580` rows): `(uniprot_accession, amino_acid_code, count, pct_of_sequence)`.
   - `fact_drug_target_disease` (`119,762` rows): `(chembl_id, uniprot_accession, efo_id, mechanism_of_action, action_type)`.
-  - `fact_bioactivity` (`2,027,554` rows): `(chembl_id, uniprot_accession, standard_type, median_pchembl, assay_count, min_ic50_nm)`.
+  - `fact_bioactivity` (`1,377,513` rows): `(chembl_id, uniprot_accession, standard_type, assay_type)` with `median_pchembl`, `median_value_nm`, `assay_count`, `max_confidence_score`, `is_clinical_drug`, `n_active_targets`.
+  - `fact_target_safety` (`4,297` rows): `(uniprot_accession, safety_event)` Open Targets target safety liabilities.
   - `fact_pathway_membership` (`136,563` rows): `(uniprot_accession, reactome_id, pathway_name, evidence_code)`.
   - `fact_variant` (`201,916` rows): `(uniprot_accession, protein_pos, ref_aa, alt_aa)` ClinVar GRCh38 missense labels + ESM-2 masked-marginal `esm2_llr` (`28,000` scored).
 - **Pre-joined Serving Marts**:
-  - `mart_target_prioritization` (`697,330` rows): protein-disease evidence channels + druggability/safety/constraint/tissue flags + uncapped KPIs (`total_partners`, `total_diseases`, `total_drugs_phase3plus`, `max_drug_phase`, `nearest_drugged_neighbor_sim`).
+  - `mart_target_prioritization` (`697,330` rows): protein-disease evidence channels + druggability/safety/constraint/tissue flags + uncapped KPIs (`total_partners`, `total_diseases`, `total_drugs_any_phase`, `total_drugs_phase3plus`, `max_drug_phase`, `nearest_drugged_neighbor_sim`).
   - `mart_map_points` (`20,428` rows): 2D UMAP coordinates + target flags + `top_pathway_name`.
-  - `mart_variant_benchmark` (`142` rows) & `mart_variant_benchmark_curves` (`202` rows): ESM-2 ClinVar global/2-star/per-gene ROC-AUC & PR-AUC metrics plus binned curve coordinates.
-  - `mart_druggability_transfer` (`15,923` rows): undrugged disease targets sharing `>= 0.85` ESM-2 similarity with Phase 3+ drugged neighbors.
+  - `mart_variant_benchmark` (`143` rows) & `mart_variant_benchmark_curves` (`101` rows): ESM-2 ClinVar `global_2star_plus` and `per_gene` (`140` genes) ROC-AUC & PR-AUC metrics plus binned curve coordinates.
+  - `mart_druggability_transfer` (`2,372` rows): undrugged/early-clinical disease targets sharing whitened ESM-2 similarity (`>= 0.70`, PCs=3) and `pfam_ids` overlap with Phase 3+ non-withdrawn small-molecule neighbors.
+  - `mart_release_diff` (`32,763` rows): epoch-safe Open Targets disease evidence shifts (`|Δ| >= 0.15`) and `25.09 -> 25.12` drug phase transitions.
   - `mart_llm_eval_summary` (`200` rows): stratified `claude-haiku-5-5` rewrite faithfulness & accessibility audit (`faithful=0.930`, `accessible=0.855`, `deterministic=0.980`).
 - **ML Tables (`ml.*`) & Seeds (`seed_*`)**:
   - `ml.fact_embedding` (`20,431` rows; `embedding[1280]` stripped from `r2://atlas-serving/v2/fact_embedding.parquet`), `ml.fact_protein_neighbor` (`408,620` rows), `ml.fact_variant_esm2_score` (`28,000` rows), `seed_amino_acids` (`20` rows), `dim_protein_editorial` (`100` rows), `family_group_map`.
@@ -523,7 +525,7 @@ All 18 Gold tables enforce `contract: enforced: true` in `models/marts/_schema.y
 
 1. Bump the relevant version var in `models/dbt_project.yml` (`uniprot_version`, `string_version`, `hpa_version`, `ot_version`, `gnomad_version`, `chembl_version`). `upstream_release_sensor` also checks UniProt and Open Targets FTP headers.
 2. Materialize the updated Bronze ingest asset(s), their `bronze/<table_name>` sync assets, and `unseen_human_dbt_assets` + `export_serving_marts` via Dagster:
-   `uv run dagster asset materialize --select <assets> -m atlas.definitions`
+   `uv run dagster asset materialize --select <assets> -m unseen_human.definitions`
 3. When adding a new historical Open Targets release, step `dbt snapshot --project-dir models --profiles-dir models --target dev --vars '{"ot_snapshot_release": "<YY.MM>"}'` in chronological order before rebuilding marts.
 4. Ensure `--target dev` runs (not just `--target ci`), because `tag:real_data` assertions validate production cardinality and zero-stub invariants, and verify `export_serving_marts` lands updated Parquet bundles at `r2://atlas-serving/v2/`.
 
