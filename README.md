@@ -5,9 +5,9 @@
 
 **Mapping the ~20,400 proteins that build the human body: what they do, where they work, which diseases they drive, and which ones have medicines.**
 
-[Architecture](./ARCHITECTURE.md) · [v2 Plan](./docs/v2_revamp_plan.md) · [Setup](./SETUP.md) · [dbt docs](https://rm3006.github.io/unseen-human/) · **Status**: v1 + v2 Phases 1–4 shipped, Phase 5 remaining
+[Architecture](./ARCHITECTURE.md) · [v2 Plan](./docs/v2_revamp_plan.md) · [Setup](./SETUP.md) · [dbt docs](https://rm3006.github.io/unseen-human/) · **Status**: v1 + v2 complete (Production)
 
-Live dashboard: **[unseen-human.streamlit.app](https://unseen-human.streamlit.app/)** — runs on a \$0/month free-tier stack.
+Live dashboard: **[Unseen Human (Streamlit Cloud)](https://unseen-human-cxdt7afhsqpf6ydmkjdezb.streamlit.app/)** — runs on a \$0/month free-tier stack.
 
 ---
 
@@ -109,7 +109,7 @@ See [docs/data_source_manifest.md](./docs/data_source_manifest.md) for schemas, 
 ├── SETUP.md                                 # prerequisites, accounts, env vars
 ├── LICENSE                                  # MIT (code)
 ├── docs/
-│   ├── v2_revamp_plan.md                    # active v2 roadmap (Phases 1-4 complete, Phase 5 next)
+│   ├── v2_revamp_plan.md                    # active v2 roadmap (Phases 1–5 complete)
 │   ├── curation_list.md                     # 100 hand-curated proteins
 │   └── data_source_manifest.md              # sources, fields, joins, schemas, refresh
 ├── infra/                                   # OpenTofu modules (R2 + R2 Data Catalog buckets)
@@ -117,6 +117,7 @@ See [docs/data_source_manifest.md](./docs/data_source_manifest.md) for schemas, 
 │   └── unseen_human/                        # importable package (`import unseen_human`)
 │       ├── definitions.py                   # Dagster Definitions (assets, checks, sensor)
 │       ├── sensors.py                       # upstream UniProt + Open Targets release sensor
+│       ├── release_check.py                 # lightweight HTTP release detector & CLI
 │       ├── logging.py                       # project logger
 │       ├── assets/ingest/                   # Iceberg ingest modules (8 biological sources)
 │       ├── assets/warehouse/                # bronze_sync.py, dbt_assets.py, serving_export.py
@@ -129,7 +130,7 @@ See [docs/data_source_manifest.md](./docs/data_source_manifest.md) for schemas, 
 ├── apps/
 │   └── ui/                                  # Streamlit app + R2 Parquet/MotherDuck serving adapter
 ├── scripts/                                 # check.py verification gate & Windows dbt_cli.cmd wrapper
-├── .github/workflows/                       # CI, dbt-docs GitHub Pages, keep-alive, heartbeat
+├── .github/workflows/                       # CI, dbt-docs GitHub Pages, monthly release check, keep-alive, heartbeat
 ├── pyproject.toml
 └── .env.example
 ```
@@ -155,14 +156,14 @@ uv run dagster dev -m unseen_human.definitions
 
 ## Status
 
-**v1 + v2 Phases 1–4 shipped** — [live demo](https://unseen-human.streamlit.app/) · **20,429** live reviewed proteins · **1,377,513** ChEMBL bioactivity aggregates · **201,916** ClinVar missense variants (`0.9101` ESM-2 AUROC) · **730.0 MiB** MotherDuck + **62.30 MiB** R2 serving across 23 tables (< 3 GB budget).
+**v1 + v2 complete (Production)** — [live demo](https://unseen-human-cxdt7afhsqpf6ydmkjdezb.streamlit.app/) · **20,429** live reviewed proteins · **1,377,513** ChEMBL bioactivity aggregates · **201,916** ClinVar missense variants (`0.9101` ESM-2 AUROC) · **730.0 MiB** MotherDuck + **280.49 MiB** R2 (**1,010.49 MiB** / **0.99 GiB** total, < 3 GB budget).
 
 - [x] v1 Parts 1–9 — Foundation, core sources, dbt warehouse, ESM-2 + UMAP + neighbors, LLM rewrites, Streamlit UI, AA composition, deploy
 - [x] v2 Phase 1 — DE Foundation: R2 Data Catalog (Apache Iceberg Bronze), unified `dagster-dbt`, `bronze_sync`, R2 Gold Parquet serving export + adapter
 - [x] v2 Phase 2 — Life Science Expansion: HPA quantitative RNA tissues + Tau, gnomAD v4.1, Reactome, ChEMBL 37, Open Targets MoA/datasource/tractability/safety + 3-release SCD2 snapshots, `mart_target_prioritization`, `mart_map_points`
 - [x] v2 Phase 3 — Applied AI & Bioinformatics (ClinVar missense + ESM-2 zero-shot `0.9101` ROC-AUC, `mart_druggability_transfer`, `claude-haiku-5-5` Tool Use + 200-protein eval) + Phase 3.5 scientific remediation
 - [x] v2 Phase 4 — Streamlit Multi-Page Workbench Overhaul (`st.navigation` across Story, Explore a Protein with 3D AlphaFold & organ body map, Proteome Map, and Expert Lab)
-- [ ] v2 Phase 5 — Operational Polish & Portfolio Packaging (release workflow automation, cloud deploy verification, final docs refresh)
+- [x] v2 Phase 5 — Operational Polish & Portfolio Packaging (monthly release-check GitHub issue workflow, live Streamlit & dbt docs verification, final docs refresh)
 
 ## License
 

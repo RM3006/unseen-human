@@ -178,10 +178,10 @@ flowchart LR
 2. Added **3D AlphaFold viewer** (`3Dmol.js` with apo/precursor/`pLDDT != druggability` caption and ClinVar `review_stars >= 1` support), **HPA bulk mRNA organ silhouette & chart** (`1.0 nTPM` floor), **clinical pipeline & ChEMBL/safety views**, **8-channel evidence breakdown**, and **epoch-safe `mart_release_diff` + LLM faithfulness audit cards**.
 3. Added peak-RAM (< 500 MB) and query-latency (< 50 ms) tests in `apps/ui/tests/test_performance.py`; updated the 90-second Guided Tour.
 
-### Phase 5 — Operational Polish & Portfolio Packaging
-1. Add GitHub Actions upstream release-detection workflow.
-2. Verify Streamlit Community Cloud deployment (boot time, RAM headroom, deep links, empty states).
-3. Publish updated dbt docs site and refresh `README.md`, `ARCHITECTURE.md`, and `docs/data_source_manifest.md` with real benchmark metrics.
+### Phase 5 — Operational Polish & Portfolio Packaging *(Shipped)*
+1. Added `.github/workflows/upstream-release-check.yml` (monthly `0 9 1 * *` + `workflow_dispatch` runner invoking `python -m unseen_human.release_check --json` to maintain a single deduplicated `upstream-release` GitHub Issue).
+2. Verified live Streamlit Community Cloud deployment at `https://unseen-human-cxdt7afhsqpf6ydmkjdezb.streamlit.app/` (v2 4-page workbench, `?accession=P00533`/`P14416`/`P01308`/`INVALID` deep links, uncapped `DRD2` drug counts, isolated peak RSS `191.21 MB`, median latency `11.38 ms`, zero console/UI errors) and aligned `ping-app.yml` + docs links to the live URL.
+3. Verified live dbt docs site (`https://rm3006.github.io/unseen-human/`), OpenTofu formatting/validation (`infra/`), combined R2 + MotherDuck storage footprint (`1,010.49 MiB` / `0.99 GiB` < 3 GB), and refreshed `README.md`, `ARCHITECTURE.md`, `docs/data_source_manifest.md`, and `docs/pipeline-map`.
 
 ---
 

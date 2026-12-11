@@ -766,13 +766,15 @@
       "what": "Polls UniProt and Open Targets release endpoints to see if a new dataset release has shipped. Full or partial runs can also be started manually from the Dagster UI or CLI.",
       "facts": [
         "Evaluates every 24 hours (`minimum_interval_seconds=86400`), with `default_status=DefaultSensorStatus.STOPPED` until enabled.",
+        "Monthly GitHub Actions workflow (`upstream-release-check.yml`) also runs `python -m unseen_human.release_check --json` on `0 9 1 * *` and maintains a single deduplicated `upstream-release` GitHub Issue.",
         "Reads the `x-uniprot-release` HTTP header from a 1-row UniProt query (`reviewed:true AND organism_id:9606`) and parses `YY.MM` folders on the Open Targets EBI FTP index.",
         "Compares live tags against the saved cursor (defaulting to `uniprot_version` and `ot_version` in `models/dbt_project.yml`) and targets 6 core UniProt and Open Targets raw assets when triggered."
       ],
       "files": [
         "pipelines/unseen_human/sensors.py (upstream_release_sensor)",
         "pipelines/unseen_human/release_check.py",
-        "pipelines/unseen_human/definitions.py"
+        "pipelines/unseen_human/definitions.py",
+        ".github/workflows/upstream-release-check.yml"
       ]
     },
     "decide": {
@@ -1016,7 +1018,7 @@
       "what": "Two scheduled GitHub Actions workflows prevent Streamlit Community Cloud from sleeping and prevent GitHub from disabling scheduled workflows after 60 days without commits.",
       "facts": [
         "`keep-app-alive.yml` runs every 10 hours (`0 */10 * * *`), calling `ping-app.yml` with an automatic second-job retry if runner allocation cancels or fails.",
-        "`ping-app.yml` opens a real Chromium WebSocket session, clicks `get this app back up` if slept, and polls up to 180s for `Unseen Human` in the page title.",
+        "`ping-app.yml` opens `https://unseen-human-cxdt7afhsqpf6ydmkjdezb.streamlit.app/` in a real Chromium WebSocket session, clicks `get this app back up` if slept, and polls up to 180s for `Unseen Human` in the page title.",
         "`repo-heartbeat.yml` runs daily at `04:00 UTC` and pushes an empty commit (`chore: repo heartbeat [skip ci]`) once 59 days pass without a commit."
       ],
       "fails": "`ping-app.yml` exits non-zero if the page title never contains `Unseen Human` after waking.",

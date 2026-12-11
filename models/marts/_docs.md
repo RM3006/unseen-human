@@ -5,7 +5,7 @@ Interactive multi-omics warehouse of ~20,400 reviewed human proteins, joined fro
 the Human Protein Atlas, Open Targets, ChEMBL, gnomAD, Reactome, and ClinVar on a single key:
 `uniprot_accession`. This project transforms Bronze Iceberg/Parquet (landed in Cloudflare R2 by a
 Dagster pipeline) into the Gold star schema that powers the
-[live Streamlit app](https://unseen-human.streamlit.app/).
+[live Streamlit app](https://unseen-human-cxdt7afhsqpf6ydmkjdezb.streamlit.app/).
 
 **Layout**
 

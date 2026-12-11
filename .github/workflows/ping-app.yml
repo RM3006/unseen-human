@@ -29,7 +29,7 @@ jobs:
           python - <<'EOF'
           from playwright.sync_api import sync_playwright, TimeoutError as PWTimeout
 
-          APP_URL = "https://unseen-human.streamlit.app/"
+          APP_URL = "https://unseen-human-cxdt7afhsqpf6ydmkjdezb.streamlit.app/"
           EXPECTED_TITLE = "Unseen Human"  # set by st.set_page_config in app.py
 
           with sync_playwright() as p:
