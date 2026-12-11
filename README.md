@@ -124,7 +124,7 @@ See [docs/data_source_manifest.md](./docs/data_source_manifest.md) for schemas, 
 │       ├── assets/llm/                      # Claude Haiku 5.5 batch rewrites & 200-protein eval
 │       ├── assets/ml/                       # ESM-2 Modal inference, UMAP, neighbors, ClinVar LLR
 │       ├── resources/                       # IcebergResource, R2Resource, IterBytesIO
-│       └── tests/                           # 129-test unit/integration pytest suite across pipelines & UI
+│       └── tests/                           # 165-test unit/integration pytest suite across pipelines & UI
 ├── models/                                  # dbt project (sources, staging, snapshots, marts, tests)
 ├── apps/
 │   └── ui/                                  # Streamlit app + R2 Parquet/MotherDuck serving adapter
@@ -140,7 +140,7 @@ Prerequisites (accounts, tokens, local tools) are listed in [SETUP.md](./SETUP.m
 
 ```bash
 uv sync                         # create the venv + install locked deps
-uv run python scripts/check.py  # full gate: ruff, pyright, pytest (129 tests), dbt ci (274 checks)
+uv run python scripts/check.py  # full gate: ruff, pyright, pytest (165 tests), dbt ci (329 checks)
 
 # Provision R2 buckets and R2 Data Catalog (reads creds via TF_VAR_* / Cloudflare env)
 tofu -chdir=infra init
@@ -155,7 +155,7 @@ uv run dagster dev -m unseen_human.definitions
 
 ## Status
 
-**v1 + v2 Phases 1–4 shipped** — [live demo](https://unseen-human.streamlit.app/) · **20,429** live reviewed proteins · **2,027,554** ChEMBL bioactivity aggregates · **201,916** ClinVar missense variants (`0.9101` ESM-2 AUROC) · **871.7 MiB** MotherDuck + **80.78 MB** R2 serving (< 3 GB budget).
+**v1 + v2 Phases 1–4 shipped** — [live demo](https://unseen-human.streamlit.app/) · **20,429** live reviewed proteins · **1,377,513** ChEMBL bioactivity aggregates · **201,916** ClinVar missense variants (`0.9101` ESM-2 AUROC) · **730.0 MiB** MotherDuck + **62.30 MiB** R2 serving across 23 tables (< 3 GB budget).
 
 - [x] v1 Parts 1–9 — Foundation, core sources, dbt warehouse, ESM-2 + UMAP + neighbors, LLM rewrites, Streamlit UI, AA composition, deploy
 - [x] v2 Phase 1 — DE Foundation: R2 Data Catalog (Apache Iceberg Bronze), unified `dagster-dbt`, `bronze_sync`, R2 Gold Parquet serving export + adapter

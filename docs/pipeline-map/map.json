@@ -3,7 +3,7 @@
   "eyebrow": "Unseen Human",
   "subtitle": "The lakehouse run, from upstream sensors to the Streamlit workbench.",
   "description": "Interactive pipeline map of the Unseen Human lakehouse, from upstream release detection and R2 Iceberg Bronze through MotherDuck dbt marts to the Streamlit workbench.",
-  "checked": "2026-12-09",
+  "checked": "2026-12-11",
   "dataLabel": "Storage",
   "legend": {
     "data": "Data: Iceberg, MotherDuck, R2 or outside API"
@@ -767,10 +767,11 @@
       "facts": [
         "Evaluates every 24 hours (`minimum_interval_seconds=86400`), with `default_status=DefaultSensorStatus.STOPPED` until enabled.",
         "Reads the `x-uniprot-release` HTTP header from a 1-row UniProt query (`reviewed:true AND organism_id:9606`) and parses `YY.MM` folders on the Open Targets EBI FTP index.",
-        "Compares live tags against the saved cursor (defaulting Open Targets to `OT_VERSION = \"26.03\"`) and targets 6 core UniProt and Open Targets raw assets when triggered."
+        "Compares live tags against the saved cursor (defaulting to `uniprot_version` and `ot_version` in `models/dbt_project.yml`) and targets 6 core UniProt and Open Targets raw assets when triggered."
       ],
       "files": [
         "pipelines/unseen_human/sensors.py (upstream_release_sensor)",
+        "pipelines/unseen_human/release_check.py",
         "pipelines/unseen_human/definitions.py"
       ]
     },

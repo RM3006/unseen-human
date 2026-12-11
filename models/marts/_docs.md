@@ -9,13 +9,14 @@ Dagster pipeline) into the Gold star schema that powers the
 
 **Layout**
 
-- `staging/` — one view per source, 1:1 with the Bronze Parquet it reads.
-- `marts/` — the Gold star schema: `dim_protein`, `dim_disease`, `dim_drug`, and five fact tables.
+- `staging/` — one view per source, 1:1 with the Bronze Parquet/Iceberg table it reads.
+- `marts/` — the Gold star schema: 3 dimensions (`dim_protein`, `dim_disease`, `dim_drug`), 10 fact tables, and 7 pre-joined serving marts (20 Gold tables total).
+- `snapshots/` — SCD Type 2 history tables across Open Targets releases (`snap_drug_target_phase`, `snap_disease_evidence`).
 - `seeds/` — the 100-protein editorial CSV, the amino-acid glossary, and the HPA family-group lookup.
-- `queries/` — the canonical story-card query, hand-ported into the Streamlit app (`apps/ui/data.py`).
+- `analyses/` — the canonical story-card query, mirrored in the Streamlit app (`apps/ui/data.py`).
 
 **Where to start**: `dim_protein` is the anchor table every fact table joins to. Open
-its page and follow the lineage graph to see how the four sources fan into it.
+its page and follow the lineage graph to see how the eight sources fan into it.
 
 Source-by-source detail (URLs, license, refresh cadence, gotchas) lives in
 [`docs/data_source_manifest.md`](https://github.com/RM3006/unseen-human/blob/main/docs/data_source_manifest.md);
@@ -26,13 +27,13 @@ design rationale lives in
 fixtures, not the production warehouse, so no MotherDuck credentials are ever loaded
 into the workflow that publishes it. Column names, types, descriptions, and lineage
 are accurate; row counts and the catalog's sample data are not — production holds
-~20,431 proteins, not 0.
+20,429 reviewed human proteins, not 0.
 {% enddocs %}
 
 {% docs uniprot_accession %}
 UniProt primary accession (e.g. `P01308`) — the single join key across every source
 in Unseen Human. Never gene symbol: symbols are many-to-many with accessions and drift
-across releases, while accessions are stable (CLAUDE.md rule 1).
+across releases, while accessions are stable (AGENTS.md invariant 2).
 {% enddocs %}
 
 {% docs efo_id %}

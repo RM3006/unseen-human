@@ -1,7 +1,6 @@
 """Dagster sensor checking upstream UniProt and Open Targets releases."""
 
 import json
-import re
 from typing import Any
 
 import httpx
@@ -14,36 +13,22 @@ from dagster import (
     sensor,  # pyright: ignore[reportUnknownVariableType]
 )
 
-from unseen_human.assets.ingest.opentargets import OT_VERSION
-
-UNIPROT_HEAD_URL = (
-    "https://rest.uniprot.org/uniprotkb/search?query=reviewed:true+AND+organism_id:9606&size=1"
+from unseen_human.release_check import (
+    OT_ROOT_URL,
+    UNIPROT_HEAD_URL,
+    detect_upstream_releases,
+    find_changed_releases,
+    parse_latest_ot_release,
+    read_tracked_releases,
 )
-OT_ROOT_URL = "https://ftp.ebi.ac.uk/pub/databases/opentargets/platform/"
-_OT_RELEASE_RE = re.compile(r'href="(\d{2}\.\d{2})/"')
 
-
-def parse_latest_ot_release(html: str) -> str | None:
-    """Return the newest YY.MM Open Targets release tag from FTP directory HTML."""
-    matches = _OT_RELEASE_RE.findall(html)
-    if not matches:
-        return None
-    return max(matches, key=lambda v: tuple(int(p) for p in v.split(".")))
-
-
-def detect_upstream_releases(client: httpx.Client) -> dict[str, str | None]:
-    """Query UniProt headers and Open Targets FTP index for active release tags."""
-    # 1. Read UniProt's x-uniprot-release header with a single-record query.
-    up_resp = client.get(UNIPROT_HEAD_URL, timeout=30.0)
-    up_resp.raise_for_status()
-    uniprot_release = up_resp.headers.get("x-uniprot-release")
-
-    # 2. Parse the newest YY.MM directory from Open Targets EBI FTP.
-    ot_resp = client.get(OT_ROOT_URL, follow_redirects=True, timeout=30.0)
-    ot_resp.raise_for_status()
-    ot_release = parse_latest_ot_release(ot_resp.text)
-
-    return {"uniprot": uniprot_release, "opentargets": ot_release}
+__all__ = [
+    "OT_ROOT_URL",
+    "UNIPROT_HEAD_URL",
+    "detect_upstream_releases",
+    "parse_latest_ot_release",
+    "upstream_release_sensor",
+]
 
 
 @sensor(
@@ -64,17 +49,11 @@ def upstream_release_sensor(context: SensorEvaluationContext) -> Any:
         current = detect_upstream_releases(client)
 
     previous: dict[str, str | None] = (
-        json.loads(context.cursor)
-        if context.cursor
-        else {"uniprot": None, "opentargets": OT_VERSION}
+        json.loads(context.cursor) if context.cursor else read_tracked_releases()
     )
 
     # 1. Trigger a run only when a new release tag differs from the recorded cursor.
-    changed_sources = [
-        src
-        for src, release in current.items()
-        if release is not None and release != previous.get(src)
-    ]
+    changed_sources = find_changed_releases(current, previous)
     if not changed_sources:
         return SkipReason(
             f"No new upstream release (uniprot={current['uniprot']}, "
