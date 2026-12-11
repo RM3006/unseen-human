@@ -523,7 +523,7 @@ All 20 Gold tables enforce `contract: enforced: true` in `models/marts/_schema.y
 
 ### Refresh checklist
 
-1. Bump the relevant version var in `models/dbt_project.yml` (`uniprot_version`, `string_version`, `hpa_version`, `ot_version`, `gnomad_version`, `chembl_version`). `upstream_release_sensor` also checks UniProt and Open Targets FTP headers.
+1. Bump the relevant version var in `models/dbt_project.yml` (`uniprot_version`, `string_version`, `hpa_version`, `ot_version`, `gnomad_version`, `chembl_version`). Monthly GitHub Actions workflow `.github/workflows/upstream-release-check.yml` (and Dagster `upstream_release_sensor`) automatically check UniProt and Open Targets FTP headers via `unseen_human.release_check`.
 2. Materialize the updated Bronze ingest asset(s), their `bronze/<table_name>` sync assets, and `unseen_human_dbt_assets` + `export_serving_marts` via Dagster:
    `uv run dagster asset materialize --select <assets> -m unseen_human.definitions`
 3. When adding a new historical Open Targets release, step `dbt snapshot --project-dir models --profiles-dir models --target dev --vars '{"ot_snapshot_release": "<YY.MM>"}'` in chronological order before rebuilding marts.
