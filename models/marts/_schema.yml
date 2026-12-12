@@ -22,9 +22,10 @@ models:
           - not_null
       - name: sequence_length
         data_type: bigint
-        description: "Amino acid count. Equals `length(sequence)` by construction."
+        description: "Amino acid count of the canonical precursor sequence. Equals `length(sequence)` by construction. {{ doc('precursor_sequence') }}"
       - name: sequence
         data_type: varchar
+        description: "{{ doc('precursor_sequence') }}"
         tests:
           - not_null
       - name: pfam_id
@@ -67,13 +68,13 @@ models:
           - not_null
       - name: loeuf_score
         data_type: double
-        description: "gnomAD v4.1 LOEUF loss-of-function intolerance upper bound."
+        description: "{{ doc('loeuf_score') }}"
       - name: pli_score
         data_type: double
-        description: "gnomAD v4.1 probability of loss-of-function intolerance."
+        description: "{{ doc('pli_score') }}"
       - name: mis_z_score
         data_type: double
-        description: "gnomAD v4.1 missense constraint Z-score."
+        description: "{{ doc('mis_z_score') }}"
       - name: sm_tractability_tier
         data_type: varchar
         description: "Open Targets small-molecule tractability tier."
@@ -96,7 +97,7 @@ models:
           - not_null
       - name: is_druggable_sm
         data_type: boolean
-        description: "Open Targets small-molecule tractability flag."
+        description: "Open Targets small-molecule tractability flag. TRUE includes computational 'Predicted Tractable' pockets/families, not solely experimentally or clinically validated targets."
         tests:
           - not_null
       - name: is_druggable_ab
@@ -260,6 +261,7 @@ models:
                 field: uniprot_accession
       - name: combined_score
         data_type: integer
+        description: "{{ doc('string_combined_score') }}"
         tests:
           - not_null
       - name: physical_score
@@ -338,7 +340,7 @@ models:
         data_type: decimal(10, 6)
 
   - name: fact_protein_aa_composition
-    description: "Amino-acid composition in long format per (protein, amino acid)."
+    description: "Amino-acid composition in long format per (protein, amino acid). {{ doc('precursor_sequence') }}"
     config:
       contract:
         enforced: true
@@ -406,7 +408,7 @@ models:
         data_type: varchar
 
   - name: fact_bioactivity
-    description: "Quantitative ChEMBL bioactivity per (compound, protein, endpoint, assay type)."
+    description: "Quantitative ChEMBL bioactivity per (compound, protein, endpoint, assay type). {{ doc('chembl_scope') }}"
     config:
       contract:
         enforced: true
@@ -434,6 +436,7 @@ models:
           - not_null
       - name: median_pchembl
         data_type: double
+        description: "{{ doc('median_pchembl') }}"
         tests:
           - not_null
       - name: median_value_nm
@@ -698,7 +701,7 @@ models:
         description: "Primary Reactome top-level pathway for this protein, ranked by descending child pathway membership count (tie-broken by top_level_reactome_id ASC)."
 
   - name: fact_variant
-    description: "ClinVar GRCh38 missense variants joined with zero-shot ESM-2 masked-marginal scores."
+    description: "ClinVar GRCh38 missense variants joined with zero-shot ESM-2 masked-marginal scores. {{ doc('precursor_sequence') }}"
     config:
       contract:
         enforced: true
@@ -748,6 +751,7 @@ models:
         data_type: varchar
       - name: esm2_llr
         data_type: double
+        description: "{{ doc('esm2_llr') }}"
       - name: log_p_ref
         data_type: double
       - name: log_p_alt
@@ -845,7 +849,7 @@ models:
           - not_null
 
   - name: mart_druggability_transfer
-    description: "Undrugged or early-clinical genetically supported targets sharing whitened ESM-2 similarity and Pfam domains with Phase 3+ small-molecule targets."
+    description: "Undrugged or early-clinical genetically supported targets sharing whitened ESM-2 similarity and Pfam domains with Phase 3+ small-molecule targets. {{ doc('homology_transfer_caveat') }}"
     config:
       contract:
         enforced: true
@@ -959,6 +963,7 @@ models:
         data_type: varchar[]
       - name: same_pfam_family
         data_type: boolean
+        description: "Always TRUE in this mart because rows are filtered by WHERE len(shared_pfam_ids) > 0."
         tests:
           - not_null
 

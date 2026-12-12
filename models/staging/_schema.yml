@@ -10,7 +10,7 @@ models:
           - unique
           - not_null
       - name: gene_symbol
-        description: "HGNC gene symbol (e.g. `INS`). Display-only; never used as a join key (CLAUDE.md rule 1) since symbols are many-to-many with accessions and drift across releases."
+        description: "HGNC gene symbol (e.g. `INS`). Display-only; never used as a join key (AGENTS.md invariant 2) since symbols are many-to-many with accessions and drift across releases."
       - name: protein_name
         description: "UniProt recommended full name (e.g. `Insulin`)."
       - name: sequence_length
@@ -264,7 +264,7 @@ models:
           - not_null
 
   - name: stg_chembl_bioactivity
-    description: "ChEMBL human single-protein pChEMBL bioactivity records."
+    description: "ChEMBL human single-protein pChEMBL bioactivity records. {{ doc('chembl_scope') }}"
     columns:
       - name: chembl_id
         tests:

@@ -28,37 +28,47 @@ totals AS (
     GROUP BY benchmark_scope
     HAVING total_pos >= 1 AND total_neg >= 1
 ),
-ordered AS (
+grouped AS (
     SELECT
         s.benchmark_scope,
-        s.clinical_label,
-        s.esm2_llr,
-        NTILE(100) OVER (
-            PARTITION BY s.benchmark_scope
-            ORDER BY s.path_score DESC
-        ) AS bucket_id,
-        SUM(CASE WHEN s.clinical_label = 'pathogenic' THEN 1 ELSE 0 END) OVER (
-            PARTITION BY s.benchmark_scope
-            ORDER BY s.path_score DESC, s.clinical_label ASC
-            ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
-        ) AS cum_tp,
-        SUM(CASE WHEN s.clinical_label = 'benign' THEN 1 ELSE 0 END) OVER (
-            PARTITION BY s.benchmark_scope
-            ORDER BY s.path_score DESC, s.clinical_label ASC
-            ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
-        ) AS cum_fp,
-        COUNT(*) OVER (
-            PARTITION BY s.benchmark_scope
-            ORDER BY s.path_score DESC, s.clinical_label ASC
-            ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
-        ) AS cum_total,
-        ROW_NUMBER() OVER (
-            PARTITION BY s.benchmark_scope
-            ORDER BY s.path_score DESC, s.clinical_label ASC
-        ) AS step_rn
+        s.path_score,
+        MIN(s.esm2_llr)                                                  AS esm2_llr,
+        SUM(CASE WHEN s.clinical_label = 'pathogenic' THEN 1 ELSE 0 END) AS tp_delta,
+        SUM(CASE WHEN s.clinical_label = 'benign' THEN 1 ELSE 0 END)     AS fp_delta,
+        COUNT(*)                                                         AS tot_delta
     FROM scoped s
     INNER JOIN totals t
         ON s.benchmark_scope = t.benchmark_scope
+    GROUP BY s.benchmark_scope, s.path_score
+),
+ordered AS (
+    SELECT
+        g.benchmark_scope,
+        g.esm2_llr,
+        NTILE(100) OVER (
+            PARTITION BY g.benchmark_scope
+            ORDER BY g.path_score DESC
+        ) AS bucket_id,
+        SUM(g.tp_delta) OVER (
+            PARTITION BY g.benchmark_scope
+            ORDER BY g.path_score DESC
+            ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+        ) AS cum_tp,
+        SUM(g.fp_delta) OVER (
+            PARTITION BY g.benchmark_scope
+            ORDER BY g.path_score DESC
+            ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+        ) AS cum_fp,
+        SUM(g.tot_delta) OVER (
+            PARTITION BY g.benchmark_scope
+            ORDER BY g.path_score DESC
+            ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+        ) AS cum_total,
+        ROW_NUMBER() OVER (
+            PARTITION BY g.benchmark_scope
+            ORDER BY g.path_score DESC
+        ) AS step_rn
+    FROM grouped g
 ),
 bucket_end AS (
     SELECT

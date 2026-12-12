@@ -697,7 +697,10 @@ def _render_step5_medicines_and_trials(
     if not drugs:
         primitives.empty_state(
             "No clinical medicines target this protein yet",
-            "Zero approved or clinical-trial drugs currently target this protein directly.",
+            (
+                "Zero approved or clinical-trial drugs directly target this single protein in "
+                "Open Targets (multi-subunit complex targets may be represented differently)."
+            ),
         )
         return
 
@@ -743,6 +746,15 @@ def _render_step5_medicines_and_trials(
         f"Clinical Development Stages ({n_total:,} Medicines Targeting {gene})",
         bar_segments,
     )
+    n_withdrawn = sum(1 for d in drugs if bool(d.get("has_been_withdrawn")))
+    n_blackbox = sum(1 for d in drugs if bool(d.get("has_black_box_warning")))
+    if n_withdrawn > 0 or n_blackbox > 0:
+        warn_badges: list[tuple[str, primitives.BadgeTone]] = []
+        if n_withdrawn > 0:
+            warn_badges.append((f"{n_withdrawn:,} Withdrawn Drug(s)", "danger"))
+        if n_blackbox > 0:
+            warn_badges.append((f"{n_blackbox:,} Black-Box Warning(s)", "caution"))
+        primitives.badge_row(warn_badges)
     primitives.clinical_pipeline(build_clinical_pipeline_stages(drugs))
 
     # 2. Filter the medicine cards below by disease indication and development phase.
@@ -855,7 +867,7 @@ def render() -> None:
     if profile is None:
         primitives.empty_state(
             f"Protein {accession} not found",
-            "Use the search bar above to open any of the 20,429 reviewed human proteins.",
+            "Use the search bar above to open any of the ~20,400 reviewed human proteins.",
         )
         return
 
@@ -916,6 +928,10 @@ def render() -> None:
         "Stronger crimson bars indicate higher combined Open Targets evidence (genetics, "
         "clinical drugs, pathways, expression, and literature). Association does not prove "
         "causality."
+    )
+    st.caption(
+        "Need gnomAD LOEUF constraint, Open Targets safety liabilities, or the 8-channel "
+        "genetic vs. literature breakdown? Open the Target Prioritizer in Expert Lab."
     )
     _render_step4_linked_diseases(profile, diseases)
 

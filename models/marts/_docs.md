@@ -58,3 +58,64 @@ anything else in Unseen Human; not used as a cross-mart join key itself, since a
 number of UniProt accessions (paralog families such as histones and HLA) map to
 multiple Ensembl gene IDs.
 {% enddocs %}
+
+{% docs precursor_sequence %}
+UniProt canonical sequence represents the unprocessed precursor polypeptide (including
+signal peptides and propeptides; e.g., `P01308` Insulin is the 110 aa preproinsulin, not
+the 51 aa mature hormone). Sequence lengths, amino-acid compositions, and `protein_pos`
+variant coordinates are all in canonical precursor coordinates.
+{% enddocs %}
+
+{% docs loeuf_score %}
+gnomAD v4.1 Loss-of-function Observed/Expected Upper bound Fraction (LOEUF). **Lower values
+indicate stronger evolutionary intolerance to heterozygous loss-of-function** (gnomAD v4.1
+`< 0.6` marks strong constraint). Useful as a systemic safety risk flag, not a binary veto;
+high LOEUF does not guarantee clinical safety (misses paralog compensation, late-onset
+effects, and acute physiological liabilities).
+{% enddocs %}
+
+{% docs pli_score %}
+gnomAD v4.1 probability of loss-of-function intolerance (pLI) in `[0, 1]`. **Higher values
+indicate stronger evolutionary constraint** against heterozygous LoF variants.
+{% enddocs %}
+
+{% docs mis_z_score %}
+gnomAD v4.1 missense constraint Z-score. **Higher positive values indicate stronger
+depletion of missense variants** relative to neutral expectation.
+{% enddocs %}
+
+{% docs esm2_llr %}
+Zero-shot ESM-2 masked-marginal log-likelihood ratio (`log P(alt) - log P(ref)`). **More
+negative values predict stronger evolutionary deleteriousness.** Because evolutionary
+conservation primarily tracks loss-of-function intolerance, zero-shot LLR detects LoF
+pathogenicity substantially better than gain-of-function / activating mutations.
+{% enddocs %}
+
+{% docs median_pchembl %}
+Median ChEMBL pChEMBL (`-log10(molar potency)` across `IC50`, `Ki`, `Kd`, or `EC50`).
+**Higher values indicate stronger potency** (`6.0 = 1 uM`, `7.0 = 100 nM`, `9.0 = 1 nM`).
+Never compare `median_pchembl` directly across different `standard_type` or `assay_type`
+(`B` biochemical vs `F` cellular) strata.
+{% enddocs %}
+
+{% docs string_combined_score %}
+STRING-DB functional association confidence score (`0-1000`, pre-filtered to `>= 700`).
+Aggregates co-expression, text-mining, pathways, and experiments — **functional association
+does not imply direct physical binding** unless `is_physical_interaction = TRUE`.
+{% enddocs %}
+
+{% docs chembl_scope %}
+Scoped strictly to human `SINGLE PROTEIN` targets in ChEMBL (excludes heteromeric complexes
+such as GABA-A receptors, integrins, proteasome, and multi-subunit ion channels), filtered
+upstream to `standard_relation = '='`, `confidence_score >= 8`,
+`data_validity_comment IS NULL`, and `potential_duplicate = 0`.
+{% enddocs %}
+
+{% docs homology_transfer_caveat %}
+Homology-based hypothesis generation only — **not** pocket-level druggability or direct
+ligand transfer. Global ESM-2 similarity plus a shared Pfam domain cannot guarantee a
+conserved binding site (paralogs diverge at pocket residues and include catalytically
+inactive pseudokinases; `was_truncated` flags 1,022-aa N-terminal truncation), and genetic
+disease association alone does not establish Gain-of-Function vs. Loss-of-Function
+therapeutic directionality.
+{% enddocs %}

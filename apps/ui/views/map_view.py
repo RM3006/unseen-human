@@ -68,7 +68,7 @@ _TABLE_METRIC_GLOSSARY: tuple[primitives.LegendGuideItem, ...] = (
     primitives.LegendGuideItem(
         "Small-Molecule Readiness",
         (
-            "Whether a traditional pill can bind this protein "
+            "Whether a small-molecule drug (such as an oral pill) can bind this protein "
             "(Clinical -> Discovery -> Predicted -> None)."
         ),
     ),
@@ -177,7 +177,7 @@ def sort_map_rows(
     ]
 
 
-@st.cache_data(ttl="6h", show_spinner="Loading 20,428-protein map...")
+@st.cache_data(ttl="6h", show_spinner="Loading ~20,400-protein map...")
 def _load_map_points() -> list[dict[str, Any]]:
     return data.fetch_map_points_v2(state.get_conn())
 
@@ -316,7 +316,7 @@ def overlay_legend_guide(
         defs = (
             (
                 "Clinical Precedence",
-                "Already targeted by an approved or clinical-trial pill medicine.",
+                "Already targeted by an approved or clinical-trial small-molecule drug.",
                 theme.SEMANTIC.tractability_clinical,
             ),
             (
@@ -353,7 +353,7 @@ def overlay_legend_guide(
         )
         return (
             "Legend & Guide - Small-Molecule Readiness",
-            "How ready each protein is for a traditional oral pill drug.",
+            "How ready each protein is for a small-molecule drug (such as an oral pill).",
             items,
         )
 
@@ -380,7 +380,10 @@ def overlay_legend_guide(
             ),
             (
                 "None",
-                "Located inside the cell where standard antibody drugs cannot reach.",
+                (
+                    "Not annotated as cell-surface or secreted "
+                    "(typically intracellular or unannotated)."
+                ),
                 theme.SEMANTIC.tractability_none,
             ),
         )
@@ -1261,7 +1264,7 @@ def _render_map_workbench(
                 "Draw a lasso/box on the map, pick a preset, or search a protein above",
                 (
                     "We compare your selected neighborhood of 3 or more proteins against all "
-                    "20,428 human proteins to spotlight traits that stand out."
+                    "~20,400 human proteins to spotlight traits that stand out."
                 ),
             )
     else:
