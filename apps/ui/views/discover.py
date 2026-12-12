@@ -551,6 +551,7 @@ def _render_discovery_workbench(options: Mapping[str, Any]) -> None:
                 options=_CLINICAL_STATUS_OPTIONS,
                 default="All",
                 key="disc_clinical",
+                width="stretch",
                 help=(
                     "No Phase 3-4 keeps proteins with zero Phase 3-4 drugs (Phase 0-1-2; "
                     "includes historical withdrawn Phase 3-4 agents). No Drug keeps proteins "

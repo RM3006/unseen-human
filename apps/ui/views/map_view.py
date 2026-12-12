@@ -1,4 +1,4 @@
-"""Page 3: Proteome Map (20,428-protein ESM-2 UMAP Explorer).
+"""Page 3: Proteome Map (20,429-protein ESM-2 UMAP Explorer).
 
 Visual-first editorial layout:
 1 clean control tray (tinted surface with white inputs) -> 4 white-outlined KPI cards ->
@@ -177,7 +177,7 @@ def sort_map_rows(
     ]
 
 
-@st.cache_data(ttl="6h", show_spinner="Loading ~20,400-protein map...")
+@st.cache_data(ttl="6h", show_spinner="Loading 20,429-protein map...")
 def _load_map_points() -> list[dict[str, Any]]:
     return data.fetch_map_points_v2(state.get_conn())
 
@@ -938,6 +938,7 @@ def _render_map_workbench(
                 options=_SCOPE_OPTIONS,
                 default="All Proteins",
                 key="uh_scope",
+                width="stretch",
                 help=(
                     "Filter visible proteins to all human proteins, Drugged (Phase 3-4), "
                     "or Untapped (Phase 0-1-2, no Phase 3 or approved medicine yet)."
@@ -1102,7 +1103,8 @@ def _render_map_workbench(
     primitives.lead_text(
         "Draw a lasso or box on the map, choose a biological preset, or search a protein like "
         "Insulin to inspect its nearest neighbors on the map. A multiplier of 1.0x matches the "
-        "human average; 3.5x means 3.5 times more common than across all 20,428 human proteins."
+        f"human average; 3.5x means 3.5 times more common than across all {len(all_points):,} "
+        "human proteins."
     )
 
     c_pre, c_nb_q, c_nb_pick = st.columns(
@@ -1264,7 +1266,7 @@ def _render_map_workbench(
                 "Draw a lasso/box on the map, pick a preset, or search a protein above",
                 (
                     "We compare your selected neighborhood of 3 or more proteins against all "
-                    "~20,400 human proteins to spotlight traits that stand out."
+                    f"{len(all_points):,} human proteins to spotlight traits that stand out."
                 ),
             )
     else:

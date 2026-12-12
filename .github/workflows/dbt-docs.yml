@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "models/**"
+      - "docs/pipeline-map.html"
       - ".github/workflows/dbt-docs.yml"
   workflow_dispatch:
 
@@ -57,6 +58,9 @@ jobs:
           --profiles-dir models
           --target docs
           --vars '{"source_root": "models/fixtures/bronze"}'
+
+      - name: Include interactive pipeline map
+        run: cp docs/pipeline-map.html models/target/pipeline-map.html
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5

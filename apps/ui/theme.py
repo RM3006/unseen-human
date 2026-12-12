@@ -303,7 +303,7 @@ _CSS_RULES: tuple[str, ...] = (
         '.st-key-uh_filter_bar [data-testid="stSelectbox"] [role="group"], '
         '.st-key-uh_filter_bar [data-testid="stMultiSelect"] [role="group"], '
         '.st-key-uh_filter_bar [data-testid="stTextInputRootElement"], '
-        '.st-key-uh_filter_bar [data-testid="stPopover"] > button, '
+        '.st-key-uh_filter_bar [data-testid="stPopover"] [data-testid="stPopoverButton"], '
         '.st-key-uh_filter_bar [data-testid="stButtonGroup"] '
         'button[data-variant="segmented_control"]:not([aria-checked="true"]) '
         f"{{ background-color: {CHROME.canvas_bg} !important; "
@@ -313,7 +313,17 @@ _CSS_RULES: tuple[str, ...] = (
         '.st-key-uh_filter_bar [data-testid="stSelectbox"] input, '
         '.st-key-uh_filter_bar [data-testid="stMultiSelect"] input, '
         '.st-key-uh_filter_bar [data-testid="stTextInputField"] '
-        "{ background-color: transparent !important; }"
+        "{ background-color: transparent !important; } "
+        '.st-key-uh_filter_bar [data-testid="stButtonGroup"] [role="radiogroup"] '
+        "{ min-height: 35px !important; height: 35px !important; padding: 0 !important; "
+        "margin: 0 !important; align-items: stretch !important; } "
+        '.st-key-uh_filter_bar [data-testid="stButtonGroup"] '
+        'button[data-variant="segmented_control"], '
+        '.st-key-uh_filter_bar [data-testid="stPopover"] [data-testid="stPopoverButton"] '
+        "{ height: 35px !important; min-height: 35px !important; "
+        "padding-top: 0 !important; padding-bottom: 0 !important; "
+        "display: inline-flex !important; align-items: center !important; "
+        "justify-content: center !important; box-sizing: border-box !important; }"
     ),
     (
         ".uh-kpi-grid { display: grid; "

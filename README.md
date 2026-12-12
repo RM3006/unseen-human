@@ -1,31 +1,28 @@
 # Unseen Human
 
-[![CI](https://github.com/RM3006/unseen-human/actions/workflows/ci.yml/badge.svg)](https://github.com/RM3006/unseen-human/actions/workflows/ci.yml)
-[![dbt docs](https://github.com/RM3006/unseen-human/actions/workflows/dbt-docs.yml/badge.svg)](https://github.com/RM3006/unseen-human/actions/workflows/dbt-docs.yml)
+**Mapping all 20,429 reviewed human proteins: what they do, where they work, which diseases they drive, and which ones have medicines.**
 
-**Mapping the ~20,400 proteins that build the human body: what they do, where they work, which diseases they drive, and which ones have medicines.**
+Live dashboard: **[Unseen Human](https://unseen-human-cxdt7afhsqpf6ydmkjdezb.streamlit.app/)** — hosted on a free plan (may take a moment to wake up).
 
-[Architecture](./ARCHITECTURE.md) · [v2 Plan](./docs/v2_revamp_plan.md) · [Setup](./SETUP.md) · [dbt docs](https://rm3006.github.io/unseen-human/) · **Status**: v1 + v2 complete (Production)
-
-Live dashboard: **[Unseen Human (Streamlit Cloud)](https://unseen-human-cxdt7afhsqpf6ydmkjdezb.streamlit.app/)** — runs on a \$0/month free-tier stack.
+Pipeline map: **[Interactive pipeline map](https://rm3006.github.io/unseen-human/pipeline-map.html)**
 
 ---
 
 ## About the project
 
-Unseen Human turns public biomedical records into an interactive guide to every known human protein. It shows what each protein does in plain English, its 3D shape, which organs and tissues it works in, which diseases it is linked to, and whether approved medicines or clinical trials already target it.
+Unseen Human turns public biomedical records into an interactive guide to all 20,429 reviewed human proteins. It shows what each protein does in plain English, its 3D shape, which organs and tissues it works in, which diseases it is linked to, and whether approved medicines or clinical trials already target it.
 
-The data comes from eight open scientific databases — including UniProt, Human Protein Atlas, Open Targets, ChEMBL, gnomAD, Reactome, STRING, and ClinVar — joined cleanly by protein identifier. An automated pipeline checks the records, runs protein AI models to map similarities and score genetic variants, and publishes compact files to the hosted app at zero ongoing hosting cost.
+The data comes from eight open scientific databases — including UniProt, Human Protein Atlas, Open Targets, ChEMBL, gnomAD, Reactome, STRING, and ClinVar — joined cleanly by protein identifier. An automated pipeline checks the records, runs protein AI models to map similarities and score genetic variants, and publishes compact files to the hosted app.
 
-The app is built for two audiences. Anyone curious about human biology and medicine can start with the guided story and plain-English protein profiles. Researchers and engineers can jump into the full 20,400-protein map, target prioritization tools, AI benchmarks, and column-level data lineage.
+The app is built for two audiences. Anyone curious about human biology and medicine can start with the guided story and plain-English protein profiles. Researchers and engineers can jump into the full 20,429-protein map, target prioritization tools, AI benchmarks, and column-level data lineage. See [ARCHITECTURE.md](./ARCHITECTURE.md) for design decisions and [dbt docs](https://rm3006.github.io/unseen-human/) for column-level lineage.
 
 ## What the dashboard shows
 
 | Page | Content |
 |---|---|
 | **Story** | Plain-English introduction to the human proteome, the gap between disease-linked proteins and existing medicines, and spotlight proteins on the full map |
-| **Explore a Protein** | 5-step profile for any of the ~20,400 human proteins: plain-English role, interactive 3D AlphaFold shape, organ activity on a body silhouette, linked diseases, and medicines or clinical trials |
-| **Proteome Map** | Interactive 2D map of all ~20,400 proteins grouped by sequence similarity, with color overlays (drug readiness, clinical phase, protein family, organ focus, cell location) and a neighborhood inspector |
+| **Explore a Protein** | 5-step profile for any of the 20,429 human proteins: plain-English role, interactive 3D AlphaFold shape, organ activity on a body silhouette, linked diseases, and medicines or clinical trials |
+| **Proteome Map** | Interactive 2D map of all 20,429 proteins grouped by sequence similarity, with color overlays (drug readiness, clinical phase, protein family, organ focus, cell location) and a neighborhood inspector |
 | **Expert Lab** | Technical workspace for researchers: weighted target prioritizer, AI druggability transfer and ClinVar variant benchmarks, and an Open Targets release tracker |
 
 ## Tech stack
@@ -44,43 +41,6 @@ The app is built for two audiences. Anyone curious about human biology and medic
 | UI | Streamlit (Community Cloud; `DATA_BACKEND=motherduck` dev toggle) |
 | Infrastructure-as-Code | OpenTofu (`aws` + `cloudflare` providers) |
 | LLM batch rewrites & eval | Claude Haiku 5.5 (`claude-haiku-5-5`, Anthropic Batch API + Tool Use) |
-
-## Architecture
-
-```mermaid
-flowchart LR
-    subgraph Sources["Public data sources (8)"]
-        UP[UniProt & HPA]
-        ST[STRING-DB v12]
-        OT[Open Targets 25.03–26.03]
-        CH[ChEMBL 37]
-        GN[gnomAD v4.1, Reactome & ClinVar]
-    end
-    subgraph Bronze["Bronze Lakehouse"]
-        ICE[(Cloudflare R2 Data Catalog<br/>Apache Iceberg)]
-    end
-    subgraph Transform["Warehouse & Compute (Dagster + dbt)"]
-        SYNC[Local DuckDB bridge<br/>bronze_sync]
-        STG[dbt Staging Views]
-        ESM[Modal ESM-2 + UMAP,<br/>Neighbors & ClinVar LLR]
-        LLM[Claude Haiku 5.5 Batch<br/>+ 200-Protein Eval]
-        MD[(MotherDuck Gold<br/>Star Schema & SCD2)]
-    end
-    subgraph Serve["$0 Public Serving"]
-        R2S[(Cloudflare R2<br/>atlas-serving/v2 Parquet)]
-        DUCK[In-Process DuckDB<br/>400 MB cap]
-        UI[Streamlit UI]
-    end
-
-    Sources -->|PyIceberg| ICE --> SYNC --> MD
-    MD --> STG
-    STG --> ESM --> MD
-    STG --> LLM --> MD
-    STG --> MD
-    MD -->|export_serving_marts| R2S --> DUCK --> UI
-```
-
-See [ARCHITECTURE.md](./ARCHITECTURE.md) for design decisions, trade-offs, and verified storage/row metrics.
 
 ## Data sources
 
@@ -109,6 +69,8 @@ See [docs/data_source_manifest.md](./docs/data_source_manifest.md) for schemas, 
 ├── SETUP.md                                 # prerequisites, accounts, env vars
 ├── LICENSE                                  # MIT (code)
 ├── docs/
+│   ├── pipeline-map.html                    # self-contained interactive pipeline map
+│   ├── pipeline-map/                        # pipeline map source (map.json, build.py, check.py)
 │   ├── v2_revamp_plan.md                    # active v2 roadmap (Phases 1–5 complete)
 │   ├── curation_list.md                     # 100 hand-curated proteins
 │   └── data_source_manifest.md              # sources, fields, joins, schemas, refresh
