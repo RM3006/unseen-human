@@ -68,7 +68,7 @@ _TABLE_METRIC_GLOSSARY: tuple[primitives.LegendGuideItem, ...] = (
     primitives.LegendGuideItem(
         "Small-Molecule Readiness",
         (
-            "Whether a traditional pill can bind this protein "
+            "Whether a small-molecule drug (such as an oral pill) can bind this protein "
             "(Clinical -> Discovery -> Predicted -> None)."
         ),
     ),
@@ -91,8 +91,9 @@ _TABLE_METRIC_GLOSSARY: tuple[primitives.LegendGuideItem, ...] = (
     primitives.LegendGuideItem(
         "Organ Focus (Tau, 0-1)",
         (
-            "0.0 = active in nearly every organ; 1.0 = restricted to one organ "
-            "(higher = fewer side effects)."
+            "0.0 = broadly expressed across organs; 1.0 = restricted to one organ. "
+            "Narrow expression can lower multi-organ risk, unless that organ is vital "
+            "(heart, brain, liver, kidney, lung, bone marrow) or the protein is secreted."
         ),
     ),
     primitives.LegendGuideItem(
@@ -176,7 +177,7 @@ def sort_map_rows(
     ]
 
 
-@st.cache_data(ttl="6h", show_spinner="Loading 20,428-protein map...")
+@st.cache_data(ttl="6h", show_spinner="Loading ~20,400-protein map...")
 def _load_map_points() -> list[dict[str, Any]]:
     return data.fetch_map_points_v2(state.get_conn())
 
@@ -195,8 +196,10 @@ def _clinical_phase_label(max_phase: Any) -> str:
         return "Approved (Phase 4)"
     if phase == 3:
         return "Late Clinical (Phase 3)"
-    if phase >= 0:
+    if phase >= 1:
         return "Early Clinical (Phase 1-2)"
+    if phase == 0:
+        return "Preclinical / Phase 0"
     return "Untapped (No Clinical Drug)"
 
 
@@ -256,6 +259,7 @@ def _categorize_overlay(
     elif color_by == "Clinical Drug Phase":
         ordered_labels = [
             "Untapped (No Clinical Drug)",
+            "Preclinical / Phase 0",
             "Early Clinical (Phase 1-2)",
             "Late Clinical (Phase 3)",
             "Approved (Phase 4)",
@@ -312,7 +316,7 @@ def overlay_legend_guide(
         defs = (
             (
                 "Clinical Precedence",
-                "Already targeted by an approved or clinical-trial pill medicine.",
+                "Already targeted by an approved or clinical-trial small-molecule drug.",
                 theme.SEMANTIC.tractability_clinical,
             ),
             (
@@ -349,7 +353,7 @@ def overlay_legend_guide(
         )
         return (
             "Legend & Guide - Small-Molecule Readiness",
-            "How ready each protein is for a traditional oral pill drug.",
+            "How ready each protein is for a small-molecule drug (such as an oral pill).",
             items,
         )
 
@@ -376,7 +380,10 @@ def overlay_legend_guide(
             ),
             (
                 "None",
-                "Located inside the cell where standard antibody drugs cannot reach.",
+                (
+                    "Not annotated as cell-surface or secreted "
+                    "(typically intracellular or unannotated)."
+                ),
                 theme.SEMANTIC.tractability_none,
             ),
         )
@@ -413,6 +420,11 @@ def overlay_legend_guide(
                 "Early Clinical (Phase 1-2)",
                 "Only tested in early human safety or small proof-of-concept trials.",
                 theme.SEMANTIC.protein,
+            ),
+            (
+                "Preclinical / Phase 0",
+                "Preclinical, IND, or exploratory Phase 0 compounds only (not yet Phase 1).",
+                theme.CHROME.ink_muted,
             ),
             (
                 "Untapped (No Clinical Drug)",
@@ -457,7 +469,10 @@ def overlay_legend_guide(
             (
                 primitives.LegendGuideItem(
                     "High Focus (0.80 to 1.0)",
-                    "Concentrated in one organ (e.g., Insulin in pancreas) - fewer side effects.",
+                    (
+                        "Concentrated in one organ (narrow expression can reduce multi-organ "
+                        "risk, unless that organ is vital or the protein is secreted)."
+                    ),
                     theme.CHROME.ink_primary,
                     count_label=f"{n_high:,}" if rows else None,
                 ),
@@ -1181,8 +1196,9 @@ def _render_map_workbench(
             step=5,
             key="uh_nb_k",
             help=(
-                "Choose a smaller radius (15-30) for tight protein families or a wider radius "
-                "(75-150) for broader superfamilies."
+                "Selects nearest neighbors in 2D UMAP visual proximity (not exact 1,280-dim "
+                "ESM-2 cosine distance): smaller radius (15-30) for tight islands, wider "
+                "(75-150) for broader local neighborhoods."
             ),
         )
 
@@ -1248,7 +1264,7 @@ def _render_map_workbench(
                 "Draw a lasso/box on the map, pick a preset, or search a protein above",
                 (
                     "We compare your selected neighborhood of 3 or more proteins against all "
-                    "20,428 human proteins to spotlight traits that stand out."
+                    "~20,400 human proteins to spotlight traits that stand out."
                 ),
             )
     else:
@@ -1265,8 +1281,9 @@ def _render_map_workbench(
         )
         enriched = enrichment.compute_cluster_enrichment(all_points, cluster_rows, field=axis_field)
         st.caption(
-            f"{cluster_source_label} compared against all {len(all_points):,} human proteins "
-            "(only traits with at least 3 proteins shown)."
+            f"{cluster_source_label} compared against annotated proteins across all "
+            f"{len(all_points):,} human proteins (at least 3 hits shown; exploratory "
+            "unadjusted fold-enrichment ratios without p-value or multiple-testing correction)."
         )
         if enriched:
             st.plotly_chart(  # pyright: ignore[reportUnknownMemberType]

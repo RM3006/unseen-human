@@ -80,6 +80,6 @@ SELECT
     MIN(event_id)            AS event_id,
     datasource,
     effect_direction,
-    MIN(affected_biosystems) AS affected_biosystems
+    STRING_AGG(DISTINCT affected_biosystems, ', ' ORDER BY affected_biosystems) AS affected_biosystems
 FROM extracted
 GROUP BY uniprot_accession, safety_event, datasource, effect_direction

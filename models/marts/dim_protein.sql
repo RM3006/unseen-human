@@ -164,7 +164,7 @@ SELECT
     ts.top_tissue,
     COALESCE(
         ts.top_tissue IN (
-            'heart muscle', 'liver', 'kidney', 'bone marrow',
+            'heart muscle', 'liver', 'kidney', 'lung', 'bone marrow',
             'brain', 'cerebral cortex', 'cerebellum', 'hippocampal formation',
             'basal ganglia', 'amygdala', 'thalamus', 'hypothalamus',
             'midbrain', 'pons', 'medulla oblongata', 'spinal cord',

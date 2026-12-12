@@ -6,20 +6,19 @@
 
 -- Map OT v26.03 string phase categories to numeric max_phase (0-4).
 -- Raw categories use underscores (PHASE_3, not PHASE3) and include combined-phase
--- and pre-trial statuses the original mapping didn't anticipate. Combined-phase
--- trials (PHASE_2_3, PHASE_1_2) floor to the lower, definitively-completed phase
--- — conservative, so `max_phase >= 3` only counts drugs that DEFINITIVELY cleared
--- phase 3 (matters for the UI's "approved/late-stage drugs" claim). UNKNOWN maps
--- to NULL, not a guessed number (CLAUDE.md rule 5: no invented data). No ELSE
--- branch: an unrecognised category becomes NULL and the
--- accepted_values test on stg_ot_drugs.max_clinical_stage_raw fails loudly
--- rather than silently coercing (CLAUDE.md: never silently coerce).
+-- and pre-trial statuses. Combined-phase trials (PHASE_2_3, PHASE_1_2) floor to
+-- the lower, definitively-completed phase, while PREAPPROVAL (post-Phase 3
+-- NDA/BLA/MAA regulatory submission) maps to 3 because Phase 3 is complete.
+-- UNKNOWN maps to NULL, not a guessed number (AGENTS.md invariant 6: no invented
+-- data). No ELSE branch: an unrecognised category becomes NULL and the
+-- accepted_values test on stg_ot_drugs.max_clinical_stage_raw fails loudly.
 WITH drugs_agg AS (
     SELECT
         chembl_id,
         MAX(
             CASE max_clinical_stage_raw
                 WHEN 'APPROVAL'      THEN 4
+                WHEN 'PREAPPROVAL'   THEN 3
                 WHEN 'PHASE_3'       THEN 3
                 WHEN 'PHASE_2_3'     THEN 2
                 WHEN 'PHASE_2'       THEN 2
@@ -27,7 +26,6 @@ WITH drugs_agg AS (
                 WHEN 'PHASE_1'       THEN 1
                 WHEN 'EARLY_PHASE_1' THEN 0
                 WHEN 'IND'           THEN 0
-                WHEN 'PREAPPROVAL'   THEN 0
                 WHEN 'PRECLINICAL'   THEN 0
                 WHEN 'UNKNOWN'       THEN NULL
             END

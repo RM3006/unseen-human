@@ -20,9 +20,9 @@ EvidenceMode = Literal["human_genetics", "overall"]
 LOEUF_CLIP_MAX: float = 1.5
 WHITENED_SIM_THRESHOLD: float = 0.70
 WHITENED_SIM_P50: float = 0.628
-VITAL_ORGAN_TAU_MULTIPLIER: float = 0.75
+VITAL_ORGAN_TAU_MULTIPLIER: float = 0.25
 SAFETY_LIABILITY_MULTIPLIER: float = 0.50
-SAFETY_LIABILITY_NO_LOEUF_SCORE: float = 0.25
+SAFETY_LIABILITY_NO_LOEUF_SCORE: float = 0.10
 
 SM_TIER_SCORES: dict[str, float] = {
     "Clinical Precedence": 1.00,
@@ -77,10 +77,10 @@ def _clean_float(value: Any) -> float | None:
 
 
 def human_genetics_score(row: Mapping[str, Any]) -> float:
-    """Combine germline genetic and somatic scores, capped at 1.0."""
-    genetic = _clean_float(row.get("genetic_score")) or 0.0
-    somatic = _clean_float(row.get("somatic_score")) or 0.0
-    return min(1.0, max(0.0, genetic + somatic))
+    """Combine germline genetic and somatic scores via noisy-OR in [0, 1]."""
+    genetic = min(1.0, max(0.0, _clean_float(row.get("genetic_score")) or 0.0))
+    somatic = min(1.0, max(0.0, _clean_float(row.get("somatic_score")) or 0.0))
+    return min(1.0, max(0.0, 1.0 - (1.0 - genetic) * (1.0 - somatic)))
 
 
 def is_whitened_druggable_neighbor(sim: float | None) -> bool:

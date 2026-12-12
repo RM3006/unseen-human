@@ -483,7 +483,7 @@ def render_clinical_pipeline_html(stages: Sequence[PipelineStage]) -> str:
             f'line-height:1.45;">{names_preview}</div>'
             "</div>"
             f'<div><span class="uh-badge" style="background:{pill_bg}; color:{pill_ink};">'
-            f"{'Active Stage' if stage.is_active else 'No Drug at Stage'}</span></div>"
+            f"{'Reached Stage' if stage.is_active else 'No Drug at Stage'}</span></div>"
             "</div>"
         )
     return (

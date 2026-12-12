@@ -381,12 +381,12 @@ def _render_interactive_story(
 
     # 3. Chapter 3: Real 20,428-protein ESM-2 UMAP highlighting the 3 disease-linked landmarks.
     primitives.chapter_spacer()
-    primitives.section_eyebrow("Chapter 3 - Mapping Shape Twins with AI")
+    primitives.section_eyebrow("Chapter 3 - Mapping Protein Families with AI")
     st.header("An AI language model read every human protein sequence and drew one map.")
     primitives.lead_text(
         "Each dot below is a real reviewed human protein positioned by our ESM-2 protein "
         "language model. Proteins that sit close together share similar amino-acid sequences "
-        "and often fold into similar 3D pockets."
+        "and often belong to the same structural family."
     )
     st.caption(
         f"How to read this map: Light gray dots are human proteins with no Phase 3-4 "
@@ -428,7 +428,9 @@ def render() -> None:
 
     # 1. Chapter 1: Calm opening statement, 3 plain stats, and 1 proportional bar.
     primitives.section_eyebrow("Chapter 1 - The Human Proteome")
-    st.title(f"{total:,} proteins build your body. Only {treated:,} have an approved medicine.")
+    st.title(
+        f"{total:,} proteins build your body. Only {treated:,} have a Phase 3 or approved medicine."
+    )
     primitives.lead_text(
         "Every heartbeat, thought, and immune defense is carried out by molecular machines "
         "called proteins. Medicines work by attaching to one specific protein to calm it down "
@@ -486,13 +488,15 @@ def render() -> None:
             ],
         )
 
-    # 2. Chapters 2 & 3 (interactive disease story + real 20k ESM-2 UMAP landmarks).
+    # 2. Chapters 2 and 3 (interactive disease story + real 20k ESM-2 UMAP landmarks).
     primitives.chapter_spacer()
     primitives.section_eyebrow("Chapter 2 - The Disease Gap")
-    st.header("Explore which proteins drive a disease - and which ones are untouched.")
+    st.header("Explore which proteins are linked to a disease - and which ones are untouched.")
     primitives.lead_text(
         "Choose a familiar disease below, or search any condition in our catalog to see how "
-        "many linked proteins have treatments today."
+        "many linked proteins have treatments today. Open Targets links include correlative "
+        "expression and literature evidence as well as genetics, and loss-of-function tumor "
+        "suppressors cannot be treated with standard inhibitors."
     )
 
     catalog = _load_disease_catalog()
@@ -504,12 +508,17 @@ def render() -> None:
     primitives.section_eyebrow("Chapter 4 - Explore at Your Own Depth")
     st.header("Read a single protein's story, or step into the Expert Lab.")
     primitives.lead_text(
-        "Built on 9 public biomedical databases with automated AI validation, including 91% "
-        "accuracy predicting harmful mutations across 28,000 clinical variants and "
-        "release-to-release target tracking."
+        "Built on 9 public biomedical databases with transparent AI validation, including a "
+        "0.91 ROC-AUC zero-shot benchmark on ~28,000 2+ star ClinVar missense variants "
+        "(research use only) and release-to-release target tracking."
     )
     d1, d2, _ = st.columns([1.4, 1.6, 2.2])
     if d1.button("Explore a Protein", type="primary", key="story_go_protein", width="stretch"):
         state.open_target(state.current_accession())
     if d2.button("Enter Expert Lab (Biotech & ML)", key="story_go_expert", width="stretch"):
         state.open_page("expert")
+    primitives.disclosure_note(
+        "Preclinical research and educational workbench built on public databases. "
+        "Not intended for clinical diagnosis or medical advice.",
+        label="Research Scope",
+    )

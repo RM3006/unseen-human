@@ -191,7 +191,7 @@ def build_opportunity_scatter(
         x_ref_label = "Organ-focused (0.60)"
     else:
         x_field = "loeuf_score"
-        x_title = "Gene Tolerance (gnomAD LOEUF, clipped 0 to 1.5; higher = safer)"
+        x_title = "Gene LoF Tolerance (gnomAD LOEUF, clipped 0 to 1.5; higher = more LoF-tolerant)"
         x_range = [-0.04, 1.56]
         x_ref = 0.60
         x_ref_label = "Tolerant (0.60)"
@@ -784,7 +784,8 @@ def _render_discovery_workbench(options: Mapping[str, Any]) -> None:
         zoom_note = " Y-axis zoomed to data range." if is_zoomed else ""
         with lh_sub:
             st.caption(
-                f"Top-right marks strong-evidence, favorable proteins ({plotted_n:,} of "
+                f"Top-right shows strong-evidence, organ-focused (or LoF-tolerant) proteins - "
+                f"always check vital-organ and safety flags ({plotted_n:,} of "
                 f"{len(ranked):,} with {axis_desc}).{zoom_note}"
             )
         st.plotly_chart(  # pyright: ignore[reportUnknownMemberType]
@@ -1053,8 +1054,9 @@ def _render_discovery_workbench(options: Mapping[str, Any]) -> None:
     # 8. Render quiet borderless tonal Methodology and Scientific Notes at bottom.
     primitives.disclosure_note(
         "A drug target is a human protein linked to a disease that a medicine can bind to. "
-        "Priority Scores are NULL-renormalized across non-missing components and rounded to 2 "
-        "decimals (missing gnomAD LOEUF or unexpressed HPA Tau is omitted rather than imputed). "
+        "Priority Scores are an uncalibrated exploratory heuristic, NULL-renormalized across "
+        "non-missing components and rounded to 2 decimals (missing gnomAD LOEUF or unexpressed "
+        "HPA Tau is omitted rather than imputed). "
         "Low LOEUF reflects systemic essentiality, which penalizes chronic-disease safety but "
         "often marks valid oncology targets. Top Action reports existing clinical ligands only; "
         "Open Targets genetic scores do not distinguish Gain-of-Function from Loss-of-Function "

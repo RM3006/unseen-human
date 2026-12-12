@@ -93,15 +93,15 @@ def test_cluster_fold_enrichment_computes_ratio_and_enforces_min_count(
     points = data.fetch_map_points_v2(map_conn)
     assert len(points) == 8
 
-    # 1. Select the 3 tyrosine kinase enzymes (100% Enzymes vs 3/8 = 37.5% proteome -> 2.67x).
+    # 1. Select the 3 tyrosine kinase enzymes (100% Enzymes vs 3/6 annotated = 50.0% -> 2.00x).
     selected = [p for p in points if p["family_group"] == "Enzymes"]
     rows = enrichment.compute_cluster_enrichment(points, selected, field="family_group")
     assert len(rows) == 1
     assert rows[0].category == "Enzymes"
     assert rows[0].selected_count == 3
     assert rows[0].selected_pct == 100.0
-    assert rows[0].background_pct == 37.5
-    assert rows[0].fold_enrichment == 2.67
+    assert rows[0].background_pct == 50.0
+    assert rows[0].fold_enrichment == 2.0
 
     # 2. Verify n < 3 gate drops tiny 2-protein receptor cluster cleanly.
     tiny = [p for p in points if p["family_group"] == "Receptors"]
@@ -157,7 +157,7 @@ def test_map_umap_overlays_and_null_gray_layer(
 
     bar_dict = cast(dict[str, Any], bar_fig.to_dict())  # pyright: ignore[reportUnknownMemberType]
     assert bar_dict["data"][0]["marker"]["color"] == theme.SEMANTIC.protein
-    assert "2.67x" in bar_dict["data"][0]["text"][0]
+    assert "2.00x" in bar_dict["data"][0]["text"][0]
 
     # 5. Verify explicit ranking defaults to Most Linked Diseases and supports Tau / organs sorts.
     by_dis = map_view.sort_map_rows(

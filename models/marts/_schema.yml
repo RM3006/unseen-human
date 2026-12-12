@@ -22,9 +22,10 @@ models:
           - not_null
       - name: sequence_length
         data_type: bigint
-        description: "Amino acid count. Equals `length(sequence)` by construction."
+        description: "Amino acid count of the canonical precursor sequence. Equals `length(sequence)` by construction. {{ doc('precursor_sequence') }}"
       - name: sequence
         data_type: varchar
+        description: "{{ doc('precursor_sequence') }}"
         tests:
           - not_null
       - name: pfam_id
@@ -67,13 +68,13 @@ models:
           - not_null
       - name: loeuf_score
         data_type: double
-        description: "gnomAD v4.1 LOEUF loss-of-function intolerance upper bound."
+        description: "{{ doc('loeuf_score') }}"
       - name: pli_score
         data_type: double
-        description: "gnomAD v4.1 probability of loss-of-function intolerance."
+        description: "{{ doc('pli_score') }}"
       - name: mis_z_score
         data_type: double
-        description: "gnomAD v4.1 missense constraint Z-score."
+        description: "{{ doc('mis_z_score') }}"
       - name: sm_tractability_tier
         data_type: varchar
         description: "Open Targets small-molecule tractability tier."
@@ -96,7 +97,7 @@ models:
           - not_null
       - name: is_druggable_sm
         data_type: boolean
-        description: "Open Targets small-molecule tractability flag."
+        description: "Open Targets small-molecule tractability flag. TRUE includes computational 'Predicted Tractable' pockets/families, not solely experimentally or clinically validated targets."
         tests:
           - not_null
       - name: is_druggable_ab
@@ -120,7 +121,7 @@ models:
         description: "Organ with highest nTPM expression (NULL when max_tissue_ntpm < 1.0)."
       - name: is_vital_organ_top_tissue
         data_type: boolean
-        description: "TRUE when top_tissue is a vital toxicity organ (heart, liver, kidney, bone marrow, CNS)."
+        description: "TRUE when top_tissue is a vital toxicity organ (heart, liver, kidney, lung, bone marrow, CNS). Checks rank-1 top_tissue only; FALSE does not guarantee low expression in vital organs."
         tests:
           - not_null
       - name: tissue_specificity
@@ -137,7 +138,7 @@ models:
         description: "Comma-separated subcellular compartments from HPA."
       - name: subcellular_compartment
         data_type: varchar
-        description: "Coarse subcellular localization bucket (Secreted, Plasma membrane, Nuclear, Intracellular, Unknown)."
+        description: "Coarse subcellular localization bucket (Secreted, Plasma membrane, Nuclear, Intracellular, Membrane (unlocalized), Unknown)."
         tests:
           - not_null
       - name: family_group
@@ -260,6 +261,7 @@ models:
                 field: uniprot_accession
       - name: combined_score
         data_type: integer
+        description: "{{ doc('string_combined_score') }}"
         tests:
           - not_null
       - name: physical_score
@@ -272,7 +274,7 @@ models:
           - not_null
 
   - name: fact_protein_disease
-    description: "Open Targets gene-disease association scores floored at 0.1."
+    description: "Open Targets direct gene-disease association scores (excluding EFO ontology-propagated indirect links) floored at overall_score >= 0.1."
     config:
       contract:
         enforced: true
@@ -299,7 +301,7 @@ models:
           - not_null
 
   - name: fact_protein_disease_evidence
-    description: "Channel-decomposed gene-disease evidence scores per (protein, disease)."
+    description: "Channel-decomposed direct Open Targets gene-disease evidence scores per (protein, disease). Each channel score equals MAX(association_score) across its constituent datasources (not Open Targets' harmonic sum); uniprot_literature is grouped under genetic_score (curated Mendelian evidence) and europepmc alone under literature_score."
     config:
       contract:
         enforced: true
@@ -338,7 +340,7 @@ models:
         data_type: decimal(10, 6)
 
   - name: fact_protein_aa_composition
-    description: "Amino-acid composition in long format per (protein, amino acid)."
+    description: "Amino-acid composition in long format per (protein, amino acid). {{ doc('precursor_sequence') }}"
     config:
       contract:
         enforced: true
@@ -406,7 +408,7 @@ models:
         data_type: varchar
 
   - name: fact_bioactivity
-    description: "Quantitative ChEMBL bioactivity per (compound, protein, endpoint, assay type)."
+    description: "Quantitative ChEMBL bioactivity per (compound, protein, endpoint, assay type). {{ doc('chembl_scope') }}"
     config:
       contract:
         enforced: true
@@ -434,6 +436,7 @@ models:
           - not_null
       - name: median_pchembl
         data_type: double
+        description: "{{ doc('median_pchembl') }}"
         tests:
           - not_null
       - name: median_value_nm
@@ -457,7 +460,7 @@ models:
           - not_null
       - name: n_active_targets
         data_type: integer
-        description: "Count of distinct human targets where this compound has median_pchembl >= 6.0."
+        description: "Count of distinct human single-protein targets where this compound has median_pchembl >= 6.0 (<= 1 uM) in any B/F endpoint. Unnormalized lower bound on polypharmacology; confounded by ChEMBL profiling breadth (n_active_targets = 1 does not prove selectivity)."
         tests:
           - not_null
 
@@ -617,8 +620,10 @@ models:
         data_type: smallint
       - name: top_action_type
         data_type: varchar
+        description: "Action type of the highest target-specific clinical phase drug for this protein (arbitrary chembl_id ASC tie-break; does not capture bidirectional agonist/antagonist targets)."
       - name: nearest_drugged_neighbor_sim
         data_type: double
+        description: "Max whitened ESM-2 cosine similarity to a Phase 3+ drugged protein within the top-20 nearest neighbors (NULL if none in top-20; includes all modalities)."
 
   - name: mart_map_points
     description: "Pre-joined 2D UMAP serving mart with Color-By attributes."
@@ -693,9 +698,10 @@ models:
         data_type: smallint
       - name: top_pathway_name
         data_type: varchar
+        description: "Primary Reactome top-level pathway for this protein, ranked by descending child pathway membership count (tie-broken by top_level_reactome_id ASC)."
 
   - name: fact_variant
-    description: "ClinVar GRCh38 missense variants joined with zero-shot ESM-2 masked-marginal scores."
+    description: "ClinVar GRCh38 missense variants joined with zero-shot ESM-2 masked-marginal scores. {{ doc('precursor_sequence') }}"
     config:
       contract:
         enforced: true
@@ -745,6 +751,7 @@ models:
         data_type: varchar
       - name: esm2_llr
         data_type: double
+        description: "{{ doc('esm2_llr') }}"
       - name: log_p_ref
         data_type: double
       - name: log_p_alt
@@ -761,7 +768,7 @@ models:
         data_type: varchar
 
   - name: mart_variant_benchmark
-    description: "Global and per-gene ESM-2 zero-shot ROC-AUC and PR-AUC against ClinVar."
+    description: "Global (ClinVar >= 2 stars) and per-gene / macro-averaged (ClinVar >= 1 star, genes with >= 10 pathogenic and >= 10 benign scored missense variants) ESM-2 zero-shot ROC-AUC and PR-AUC against ClinVar."
     config:
       contract:
         enforced: true
@@ -842,7 +849,7 @@ models:
           - not_null
 
   - name: mart_druggability_transfer
-    description: "Undrugged or early-clinical genetically supported targets sharing whitened ESM-2 similarity and Pfam domains with Phase 3+ small-molecule targets."
+    description: "Undrugged or early-clinical genetically supported targets sharing whitened ESM-2 similarity and Pfam domains with Phase 3+ small-molecule targets. {{ doc('homology_transfer_caveat') }}"
     config:
       contract:
         enforced: true
@@ -865,7 +872,7 @@ models:
           - not_null
           - accepted_values:
               arguments:
-                values: ['Undrugged', 'Early Clinical (Ph1-2)']
+                values: ['Undrugged', 'Preclinical / Early Ph1', 'Early Clinical (Ph1-2)']
       - name: sm_tractability_tier
         data_type: varchar
       - name: subcellular_compartment
@@ -898,12 +905,15 @@ models:
         data_type: varchar
       - name: max_overall_score
         data_type: double
+        description: "Open Targets direct overall_score for this candidate's selected top_efo_id (not necessarily the maximum overall_score across all diseases)."
         tests:
           - not_null
       - name: max_genetic_score
         data_type: double
+        description: "Open Targets germline genetic_score for this candidate's selected top_efo_id (NULL if no germline genetic evidence for top_efo_id)."
       - name: max_somatic_score
         data_type: double
+        description: "Open Targets somatic cancer score for this candidate's selected top_efo_id (NULL if no somatic evidence for top_efo_id)."
       - name: drugged_neighbor_accession
         data_type: varchar
         tests:
@@ -953,11 +963,12 @@ models:
         data_type: varchar[]
       - name: same_pfam_family
         data_type: boolean
+        description: "Always TRUE in this mart because rows are filtered by WHERE len(shared_pfam_ids) > 0."
         tests:
           - not_null
 
   - name: mart_release_diff
-    description: "Epoch-safe Open Targets release tracker covering material disease evidence shifts (|delta| >= 0.15) and same-epoch drug clinical phase changes."
+    description: "Epoch-safe Open Targets release tracker covering material disease evidence shifts (|delta| >= 0.15) and same-epoch drug clinical phase changes for pairs present in both consecutive releases (INNER JOIN; newly added or removed pairs are not tracked)."
     config:
       contract:
         enforced: true

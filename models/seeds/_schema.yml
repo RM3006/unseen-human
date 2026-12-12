@@ -37,7 +37,7 @@ seeds:
       one-sentence plain-English description, and a deficiency note. The
       deficiency note is populated only for the essential amino acids; it is NULL
       for the body-produced ones, where no real dietary-deficiency story exists
-      (CLAUDE.md rule 5: no invented data). Lookup target for
+      (AGENTS.md invariant 6: no invented data). Lookup target for
       fact_protein_aa_composition, joined on amino_acid_code.
     config:
       column_types:

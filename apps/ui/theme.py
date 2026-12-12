@@ -199,10 +199,11 @@ CLINICAL_PHASE_COLORS: dict[str, str] = {
     "Approved (Phase 4)": SEMANTIC.tractability_clinical,
     "Late Clinical (Phase 3)": SEMANTIC.tractability_discovery,
     "Early Clinical (Phase 1-2)": SEMANTIC.protein,
+    "Preclinical / Phase 0": CHROME.ink_muted,
     "Untapped (No Clinical Drug)": SEMANTIC.null_gray,
 }
 
-# 1. Unified 4-phase development labels and colors (bar, dots, KPI headers, medicine pills).
+# 1. Unified clinical development labels and colors (bar, dots, KPI headers, medicine pills).
 DRUG_PHASE_STYLES: dict[int, tuple[str, str, str, str]] = {
     4: (
         "Phase 4 (Approved)",
@@ -227,6 +228,12 @@ DRUG_PHASE_STYLES: dict[int, tuple[str, str, str, str]] = {
         CHROME.ink_muted,
         SEMANTIC.badge_phase1_bg,
         SEMANTIC.badge_phase1_ink,
+    ),
+    0: (
+        "Preclinical / Phase 0",
+        SEMANTIC.null_gray,
+        SEMANTIC.badge_neutral_bg,
+        SEMANTIC.badge_neutral_ink,
     ),
 }
 

@@ -48,7 +48,7 @@ _REGION_KEYWORDS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     ("stomach", "Stomach & Esophagus", ("stomach", "esophagus")),
     ("pancreas", "Pancreas", ("pancreas",)),
     ("spleen", "Spleen", ("spleen",)),
-    ("kidneys", "Kidneys", ("kidney", "adrenal", "urinary bladder")),
+    ("kidneys", "Kidneys, Adrenal & Bladder", ("kidney", "adrenal", "urinary bladder")),
     ("intestine", "Intestine", ("colon", "rectum", "intestine", "duodenum", "appendix")),
     (
         "reproductive",
@@ -67,10 +67,10 @@ _REGION_KEYWORDS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
             "seminal vesicle",
         ),
     ),
-    ("skin", "Skin", ("skin", "tongue", "salivary")),
+    ("skin", "Skin, Oral & Salivary", ("skin", "tongue", "salivary")),
     ("blood", "Bone Marrow & Blood", ("bone marrow", "blood", "granulocyte", "monocyte")),
     ("immune", "Lymph & Immune", ("lymph node", "tonsil", "thymus")),
-    ("muscle", "Skeletal Muscle", ("skeletal muscle", "smooth muscle")),
+    ("muscle", "Muscle (Skeletal & Smooth)", ("skeletal muscle", "smooth muscle")),
     ("adipose", "Adipose Tissue", ("adipose",)),
 )
 
@@ -255,6 +255,28 @@ def build_body_map_html(
     else:
         lead_html = "<span>No organ above 1.0 nTPM detection floor</span>"
 
+    # 3. Build compact systemic tissue pill indicators so body-wide tissues visually highlight.
+    sys_pills: list[str] = []
+    for skey in _SYSTEMIC_KEYS:
+        sreg = regions[skey]
+        is_sel = has_focus and skey == selected_region
+        dot_col = selected_color if is_sel and selected_color else _region_fill(sreg.max_ntpm)
+        border_col = c_ink if is_sel else c_outline
+        weight = "600" if is_sel else "500"
+        op = "1" if (not has_focus or is_sel) else "0.42"
+        tip = (
+            f"{sreg.label}: {sreg.max_ntpm:,.1f} nTPM ({sreg.top_tissue or 'Below floor'})"
+            if sreg.max_ntpm >= 1.0
+            else f"{sreg.label}: Below 1.0 nTPM detection floor"
+        )
+        sys_pills.append(
+            f'<span class="sys-pill" title="{html.escape(tip)}" '
+            f'style="border-color:{border_col}; font-weight:{weight}; opacity:{op};">'
+            f'<span class="sw" style="background:{dot_col};"></span>'
+            f"{html.escape(sreg.label)}</span>"
+        )
+    systemic_html = "".join(sys_pills)
+
     silhouette_path = (
         "M62 90 Q110 78 158 90 L176 168 Q178 178 166 178 L156 175 L146 122 "
         "L144 214 L148 322 Q148 332 135 332 L123 332 L114 234 L106 234 "
@@ -280,6 +302,11 @@ def build_body_map_html(
   .legend {{ display: flex; align-items: center; justify-content: space-between; gap: 8px;
              flex-wrap: wrap; font-size: 11.5px; color: {c_muted}; padding-top: 8px;
              border-top: 1px solid {c_outline}; }}
+  .sys-row {{ display: flex; flex-wrap: wrap; justify-content: center; gap: 5px;
+              padding: 4px 0 8px 0; }}
+  .sys-pill {{ display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px;
+               border-radius: 999px; border: 1px solid {c_outline}; background: {c_canvas};
+               font-size: 10.5px; color: {c_ink}; white-space: nowrap; }}
   .ramp {{ display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }}
   .sw {{ width: 10px; height: 10px; border-radius: 999px; display: inline-block; }}
 </style>
@@ -287,7 +314,7 @@ def build_body_map_html(
 <body>
 <div class="wrap">
   <div class="stage">
-    <svg viewBox="0 0 220 340" width="225" height="335"
+    <svg viewBox="0 0 220 340" width="205" height="305"
          role="img" aria-label="Human organ expression map">
       <g fill="{c_sil}" stroke="{c_outline}" stroke-width="1.2">
         <ellipse cx="110" cy="40" rx="26" ry="31" />
@@ -348,6 +375,7 @@ def build_body_map_html(
       </ellipse>
     </svg>
   </div>
+  <div class="sys-row">{systemic_html}</div>
   <div class="legend">
     {lead_html}
     <span class="ramp">

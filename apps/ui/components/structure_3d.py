@@ -72,10 +72,26 @@ def build_structure_viewer_html(
         legend_title = "AlphaFold 3D Confidence (pLDDT)"
         legend_cols = 4
         legend_items = (
-            (c_vhigh, "Very high (>90)", "Solid, fixed 3D shape; best for drug pockets."),
-            (c_conf, "Confident (70-90)", "Reliable overall fold; minor loops can shift."),
-            (c_low, "Flexible (50-70)", "Soft hinge or loop that bends as it works."),
-            (c_vlow, "Disordered (<50)", "Loose, wiggly ribbon with no single fixed shape."),
+            (
+                c_vhigh,
+                "Very high (>90)",
+                "High 3D coordinate confidence (does not guarantee a drug pocket).",
+            ),
+            (
+                c_conf,
+                "Confident (70-90)",
+                "Reliable domain fold; loop and side-chain positions may vary.",
+            ),
+            (
+                c_low,
+                "Low (50-70)",
+                "Lower confidence; often flexible loops or limited sequence data.",
+            ),
+            (
+                c_vlow,
+                "Very low (<50)",
+                "Very low confidence; typically intrinsically disordered in isolation.",
+            ),
         )
     swatch_html = "".join(
         f'<div class="swatch-card">'

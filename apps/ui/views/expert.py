@@ -41,11 +41,19 @@ def render() -> None:
     st.divider()
 
     if active_tool == _LAB_TOOLS[1]:
-        t_tr, t_bm = st.tabs(["Druggability Transfer (ESM-2)", "ClinVar Zero-Shot Benchmark"])
+        t_tr, t_bm, t_llm = st.tabs(
+            [
+                "Druggability Transfer (ESM-2)",
+                "ClinVar Zero-Shot Benchmark",
+                "LLM Faithfulness Audit",
+            ]
+        )
         with t_tr:
             ai_lab._render_tab_transfer()  # pyright: ignore[reportPrivateUsage]
         with t_bm:
             ai_lab._render_tab_benchmark()  # pyright: ignore[reportPrivateUsage]
+        with t_llm:
+            ai_lab._render_tab_llm_audit()  # pyright: ignore[reportPrivateUsage]
     elif active_tool == _LAB_TOOLS[2]:
         ai_lab._render_tab_release_tracker()  # pyright: ignore[reportPrivateUsage]
     else:

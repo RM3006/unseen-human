@@ -292,7 +292,7 @@ def build_bioactivity_chart(rows: Sequence[Mapping[str, Any]]) -> go.Figure:
         fig.add_trace(  # pyright: ignore[reportUnknownMemberType]
             go.Scatter(
                 name=f"{name} ({len(pts)})",
-                x=[int(r.get("n_active_targets") or 1) for r in pts],
+                x=[int(r.get("n_active_targets") or 0) for r in pts],
                 y=[float(r["median_pchembl"]) for r in pts],
                 mode="markers",
                 customdata=[
@@ -303,7 +303,7 @@ def build_bioactivity_chart(rows: Sequence[Mapping[str, Any]]) -> go.Figure:
                         primitives.fmt_number(r.get("median_pchembl"), decimals=2),
                         primitives.fmt_number(r.get("median_value_nm"), decimals=1),
                         int(r.get("assay_count") or 0),
-                        int(r.get("n_active_targets") or 1),
+                        int(r.get("n_active_targets") or 0),
                     ]
                     for r in pts
                 ],
@@ -799,7 +799,8 @@ def _render_tab_pharmacology_safety(profile: Mapping[str, Any]) -> None:
     if bio_rows:
         st.caption(
             "Potency (median pChEMBL) vs. off-target promiscuity (active targets at <= 1 uM). "
-            "Top-left marks potent, selective compounds."
+            "Top-left marks potent, selective compounds. Do not compare pChEMBL directly across "
+            "different Endpoint or Assay Type values when set to 'All'."
         )
         st.plotly_chart(  # pyright: ignore[reportUnknownMemberType]
             build_bioactivity_chart(bio_rows),
@@ -817,7 +818,7 @@ def _render_tab_pharmacology_safety(profile: Mapping[str, Any]) -> None:
                 "Median (nM)": r.get("median_value_nm"),
                 "Assays": int(r.get("assay_count") or 0),
                 "Conf": int(r.get("max_confidence_score") or 0),
-                "Active Targets": int(r.get("n_active_targets") or 1),
+                "Active Targets": int(r.get("n_active_targets") or 0),
             }
             for r in bio_rows
         ]

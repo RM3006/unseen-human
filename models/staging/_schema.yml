@@ -10,7 +10,7 @@ models:
           - unique
           - not_null
       - name: gene_symbol
-        description: "HGNC gene symbol (e.g. `INS`). Display-only; never used as a join key (CLAUDE.md rule 1) since symbols are many-to-many with accessions and drift across releases."
+        description: "HGNC gene symbol (e.g. `INS`). Display-only; never used as a join key (AGENTS.md invariant 2) since symbols are many-to-many with accessions and drift across releases."
       - name: protein_name
         description: "UniProt recommended full name (e.g. `Insulin`)."
       - name: sequence_length
@@ -47,11 +47,11 @@ models:
       - name: protein_class
         description: "Comma-separated multi-label HPA classification (e.g. \"Enzymes, Predicted intracellular proteins\") mixing function, localization, pathway, detection, and disease-flag tags. Exploded in `dim_protein` into the coarse `family_group` map-color dimension via the `family_group_map` seed; the raw comma-joined string is also carried through to `dim_protein.protein_class` for display."
       - name: rna_tissue_specificity
-        description: "Tissue-specificity category (e.g. \"Tissue enhanced (pancreas)\"). Replaces the `Tissue expression` column HPA removed in v24; carried to `fact_protein_tissue.tissue` as the story card's \"Made in\" slot."
+        description: "HPA tissue-specificity category (e.g. \"Tissue enhanced (pancreas)\"). Carried to `dim_protein.tissue_specificity`."
       - name: rna_tissue_distribution
-        description: "Breadth-of-expression category (e.g. \"Detected in single\"). Carried to `fact_protein_tissue.expression_level`."
+        description: "HPA breadth-of-expression category (e.g. \"Detected in single\"). Carried to `dim_protein.tissue_distribution`."
       - name: subcellular_location
-        description: "Comma-separated subcellular compartments (e.g. \"Vesicles, Golgi apparatus\"). Carried through to `dim_protein.subcellular_location` for display; not exploded or classified further."
+        description: "Comma-separated subcellular compartments (e.g. \"Vesicles, Golgi apparatus\"). Carried through to `dim_protein.subcellular_location` and classified into `dim_protein.subcellular_compartment`."
       - name: disease_involvement
         description: "Comma-separated disease/drug-target flags (e.g. \"Diabetes mellitus, FDA approved drug targets\"). Ingested but not currently consumed by any mart or the UI — a candidate story-card tag chip (see the data-source manifest) that was never wired up."
 
@@ -81,7 +81,7 @@ models:
     description: "Open Targets target metadata with UniProt Swiss-Prot accession extracted from proteinIds."
     columns:
       - name: ensembl_gene_id
-        description: "{{ doc('ensembl_gene_id') }} Primary key of this model — one row per Open Targets target (all species)."
+        description: "{{ doc('ensembl_gene_id') }} Primary key of this model — one row per human Open Targets target (GRCh38 Ensembl gene)."
         tests:
           - unique
           - not_null
@@ -90,7 +90,7 @@ models:
       - name: gene_name
         description: "Open Targets' full gene/protein name (e.g. \"insulin\"). Not currently surfaced in any mart — kept for potential future display use."
       - name: uniprot_accession
-        description: "{{ doc('uniprot_accession') }} Extracted from `proteinIds` where `source = 'uniprot_swissprot'`. NULL for target rows with no Swiss-Prot mapping (rare, and common for non-human species); NULL rows are filtered out via `INNER JOIN` wherever this model feeds a mart, never coerced (CLAUDE.md rule 5)."
+        description: "{{ doc('uniprot_accession') }} Extracted from `proteinIds` where `source = 'uniprot_swissprot'`. NULL for human Ensembl targets with no reviewed Swiss-Prot mapping (e.g., lncRNAs, miRNAs, pseudogenes, and unreviewed TrEMBL transcripts); NULL rows are filtered out via `INNER JOIN` wherever this model feeds a mart, never coerced (AGENTS.md invariant 6)."
       - name: sm_tractability_tier
         description: "Open Targets small-molecule tractability tier."
         tests:
@@ -136,10 +136,10 @@ models:
           - not_null
 
   - name: stg_ot_associations
-    description: "Open Targets gene-disease association scores (all species; filtered to human in marts)."
+    description: "Open Targets direct human gene-disease association scores (filtered to reviewed Swiss-Prot proteins in marts)."
     columns:
       - name: ensembl_gene_id
-        description: "{{ doc('ensembl_gene_id') }} Not unique in this model — one row per (gene, disease) pair, all species."
+        description: "{{ doc('ensembl_gene_id') }} Not unique in this model — one row per human (gene, disease) pair."
         tests:
           - not_null
       - name: efo_id
@@ -165,7 +165,7 @@ models:
       - name: disease_ids
         description: "List of `STRUCT(diseaseFromSource, diseaseId)` — the disease indications this drug-target relationship treats. `fact_drug_target_disease` unnests this and keeps only `.diseaseId` (the EFO/MONDO/... ID); the free-text `diseaseFromSource` label is dropped."
       - name: max_clinical_stage_raw
-        description: "Raw OT clinical-stage category. Enumerated so a new/renamed category from OT fails this test loudly instead of silently becoming NULL in dim_protein.max_phase (CLAUDE.md: never silently coerce)."
+        description: "Raw OT clinical-stage category. Enumerated so a new/renamed category from OT fails this test loudly instead of silently becoming NULL in `dim_drug.max_phase` and `fact_drug_target_disease.target_max_phase` (AGENTS.md invariant 6)."
         tests:
           - accepted_values:
               arguments:
@@ -264,7 +264,7 @@ models:
           - not_null
 
   - name: stg_chembl_bioactivity
-    description: "ChEMBL human single-protein pChEMBL bioactivity records."
+    description: "ChEMBL human single-protein pChEMBL bioactivity records. {{ doc('chembl_scope') }}"
     columns:
       - name: chembl_id
         tests:
