@@ -28,7 +28,7 @@ TOUR_STEPS: tuple[TourStep, ...] = (
         accession="P00533",
         title="Start from a disease, not a single protein",
         narration=(
-            "Target Discovery ranks all ~20,429 human proteins linked to a disease using "
+            "Target Discovery ranks all 20,429 human proteins linked to a disease using "
             "human genetics, gnomAD tolerance (LOEUF), organ specificity (HPA Tau), and "
             "Open Targets tractability. Use the Opportunity Landscape to spot untapped "
             "candidates in the top-right quadrant and compare any two proteins side by side."

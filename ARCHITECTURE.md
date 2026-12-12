@@ -131,7 +131,7 @@ MotherDuck Gold marts (20 tables) ─export_serving_marts→ r2://atlas-serving/
 
 ## 4. Technical constraints and boundaries
 
-- **Dataset ceiling**: UniProt ingest is filtered to `reviewed:true AND organism_id:9606` (**20,429** live rows in `dim_protein` as of `2026_01` after `20,431` in initial v1 load; **20,428** rows in `mart_map_points` joined to `ml.fact_embedding`). Downstream joins remain bounded by reviewed human UniProt accessions.
+- **Dataset ceiling**: UniProt ingest is filtered to `reviewed:true AND organism_id:9606` (**20,429** live rows in `dim_protein` as of `2026_01` after `20,431` in initial v1 load; **20,429** rows in `mart_map_points` joined to `ml.fact_embedding`). Downstream joins remain bounded by reviewed human UniProt accessions.
 - **Verified Phase 2–3 volumes & benchmarks**:
   - `dim_protein`: `20,429` (`chembl_target_id`: `6,244`, `loeuf_score`/`pli_score`: `17,608`, `tissue_specificity_tau`/`top_tissue`: `18,460` non-null)
   - `dim_disease`: `47,030` (`47,030` non-null `therapeutic_area` and `ontology_depth`)
@@ -145,7 +145,7 @@ MotherDuck Gold marts (20 tables) ─export_serving_marts→ r2://atlas-serving/
   - `fact_pathway_membership`: `136,563` rows across `11,376` proteins (`144,589` Bronze Reactome rows)
   - `fact_variant`: `201,916` coordinate-verified ClinVar GRCh38 missense variants across `15,002` proteins (from `218,678` Bronze rows)
   - `mart_variant_benchmark` (`143` rows): `28,000`-variant ESM-2 zero-shot benchmark (`15,376` pathogenic, `12,624` benign) achieves global **ROC-AUC = `0.9101`**, **PR-AUC = `0.9343`**, **macro-average ROC-AUC = `0.9171`** (`mean`), and **macro-median ROC-AUC = `0.9433`** across `140` balanced genes; `mart_variant_benchmark_curves` (`101` rows)
-  - `mart_druggability_transfer`: `2,372` `(undrugged, drugged_neighbor)` pairs using whitened ESM-2 similarity (`>= 0.70`, PCs=3) + shared `pfam_ids` domain overlap + Phase 3+ non-withdrawn small-molecule filter
+  - `mart_druggability_transfer`: `2,377` `(undrugged, drugged_neighbor)` pairs using whitened ESM-2 similarity (`>= 0.70`, PCs=3) + shared `pfam_ids` domain overlap + Phase 3+ non-withdrawn small-molecule filter
   - `mart_release_diff`: `32,763` rows (epoch-safe Open Targets evidence shifts `|Δ| >= 0.15` and `25.09 -> 25.12` drug phase transitions)
   - `mart_llm_eval_summary` (`200` stratified proteins audited on `claude-haiku-5-5`): `faithful = 0.930`, `accessible = 0.855`, `deterministic_pass = 0.980` (`no_em_dash = 1.000`, `no_tag_leak = 1.000`, `tagline <= 20 words = 0.980`)
   - `mart_target_prioritization`: `697,330` rows with uncapped KPIs (`DRD2` / `P14416` shows `total_drugs_phase3plus = 97`, `total_diseases = 202`)

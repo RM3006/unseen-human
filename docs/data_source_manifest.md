@@ -496,13 +496,13 @@ All 20 Gold tables enforce `contract: enforced: true` in `models/marts/_schema.y
   - `fact_variant` (`201,916` rows): `(uniprot_accession, protein_pos, ref_aa, alt_aa)` ClinVar GRCh38 missense labels + ESM-2 masked-marginal `esm2_llr` (`28,000` scored).
 - **Pre-joined Serving Marts**:
   - `mart_target_prioritization` (`697,330` rows): protein-disease evidence channels + druggability/safety/constraint/tissue flags + uncapped KPIs (`total_partners`, `total_diseases`, `total_drugs_any_phase`, `total_drugs_phase3plus`, `max_drug_phase`, `nearest_drugged_neighbor_sim`).
-  - `mart_map_points` (`20,428` rows): 2D UMAP coordinates + target flags + `top_pathway_name`.
+  - `mart_map_points` (`20,429` rows): 2D UMAP coordinates + target flags + `top_pathway_name`.
   - `mart_variant_benchmark` (`143` rows) & `mart_variant_benchmark_curves` (`101` rows): ESM-2 ClinVar `global_2star_plus` and `per_gene` (`140` genes) ROC-AUC & PR-AUC metrics plus binned curve coordinates.
-  - `mart_druggability_transfer` (`2,372` rows): undrugged/early-clinical disease targets sharing whitened ESM-2 similarity (`>= 0.70`, PCs=3) and `pfam_ids` overlap with Phase 3+ non-withdrawn small-molecule neighbors.
+  - `mart_druggability_transfer` (`2,377` rows): undrugged/early-clinical disease targets sharing whitened ESM-2 similarity (`>= 0.70`, PCs=3) and `pfam_ids` overlap with Phase 3+ non-withdrawn small-molecule neighbors.
   - `mart_release_diff` (`32,763` rows): epoch-safe Open Targets disease evidence shifts (`|Δ| >= 0.15`) and `25.09 -> 25.12` drug phase transitions.
   - `mart_llm_eval_summary` (`200` rows): stratified `claude-haiku-5-5` rewrite faithfulness & accessibility audit (`faithful=0.930`, `accessible=0.855`, `deterministic=0.980`).
 - **ML Tables (`ml.*`) & Seeds (`seed_*`)**:
-  - `ml.fact_embedding` (`20,431` rows; `embedding[1280]` stripped from `r2://atlas-serving/v2/fact_embedding.parquet`), `ml.fact_protein_neighbor` (`408,620` rows), `ml.fact_variant_esm2_score` (`28,000` rows), `seed_amino_acids` (`20` rows), `dim_protein_editorial` (`100` rows), `family_group_map`.
+  - `ml.fact_embedding` (`20,429` rows; `embedding[1280]` stripped from `r2://atlas-serving/v2/fact_embedding.parquet`), `ml.fact_protein_neighbor` (`408,580` rows), `ml.fact_variant_esm2_score` (`28,000` rows), `seed_amino_acids` (`20` rows), `dim_protein_editorial` (`100` rows), `family_group_map`.
 - **SCD Type 2 Snapshots (`snapshots.*`)**:
   - `snap_drug_target_phase`, `snap_disease_evidence` (stepped sequentially across `25.03` → `25.09` → `26.03`).
 

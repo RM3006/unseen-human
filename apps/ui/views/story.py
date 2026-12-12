@@ -5,7 +5,7 @@ jargon walls:
 Chapter 1 - Scale of the human proteome (3 plain stats + 1 proportional bar)
 Chapter 2 - The Disease Gap (4 lead diseases + searchable full disease catalog
             + proportional bar + 3 clickable spotlight proteins)
-Chapter 3 - Real 20,428-protein ESM-2 UMAP highlighting the 3 disease-linked
+Chapter 3 - Real 20,429-protein ESM-2 UMAP highlighting the 3 disease-linked
             spotlight proteins as black-ringed white landmarks with explicit
             dot-encoding explanation
 Chapter 4 - Doorways to Explore a Protein and Expert Lab
@@ -44,7 +44,7 @@ def _load_disease_snapshot(efo_id: str) -> dict[str, Any]:
     return data.fetch_story_disease_snapshot(state.get_conn(), efo_id)
 
 
-@st.cache_data(ttl="6h", show_spinner="Loading 20,428-protein AI map...")
+@st.cache_data(ttl="6h", show_spinner="Loading 20,429-protein AI map...")
 def _load_story_umap() -> list[dict[str, Any]]:
     return data.fetch_story_umap_points(state.get_conn())
 
@@ -379,7 +379,7 @@ def _render_interactive_story(
                 ):
                     state.open_target(acc)
 
-    # 3. Chapter 3: Real 20,428-protein ESM-2 UMAP highlighting the 3 disease-linked landmarks.
+    # 3. Chapter 3: Real 20,429-protein ESM-2 UMAP highlighting the 3 disease-linked landmarks.
     primitives.chapter_spacer()
     primitives.section_eyebrow("Chapter 3 - Mapping Protein Families with AI")
     st.header("An AI language model read every human protein sequence and drew one map.")

@@ -817,7 +817,7 @@ FROM mart_map_points
 
 
 def fetch_map_points_v2(conn: duckdb.DuckDBPyConnection) -> list[dict[str, Any]]:
-    """Return all ~20,429 Proteome Map UMAP points with overlay attributes."""
+    """Return all 20,429 Proteome Map UMAP points with overlay attributes."""
     with _query_cursor(conn) as cursor:
         res = cursor.execute(MAP_V2_SQL)
         columns = [desc[0] for desc in res.description]

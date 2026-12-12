@@ -867,7 +867,7 @@ def render() -> None:
     if profile is None:
         primitives.empty_state(
             f"Protein {accession} not found",
-            "Use the search bar above to open any of the ~20,400 reviewed human proteins.",
+            "Use the search bar above to open any of the 20,429 reviewed human proteins.",
         )
         return
 
