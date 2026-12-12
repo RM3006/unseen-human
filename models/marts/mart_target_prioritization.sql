@@ -20,9 +20,9 @@ disease_counts AS (
 drug_summary AS (
     SELECT
         fdt.uniprot_accession,
-        COUNT(DISTINCT fdt.chembl_id)                                     AS total_drugs_any_phase,
-        COUNT(DISTINCT CASE WHEN d.max_phase >= 3 THEN fdt.chembl_id END) AS total_drugs_phase3plus,
-        MAX(d.max_phase)                                                  AS max_drug_phase
+        COUNT(DISTINCT fdt.chembl_id)                                            AS total_drugs_any_phase,
+        COUNT(DISTINCT CASE WHEN fdt.target_max_phase >= 3 THEN fdt.chembl_id END) AS total_drugs_phase3plus,
+        MAX(fdt.target_max_phase)                                                AS max_drug_phase
     FROM {{ ref('fact_drug_target_disease') }} fdt
     INNER JOIN {{ ref('dim_drug') }} d
         ON fdt.chembl_id = d.chembl_id
@@ -39,7 +39,7 @@ top_drug_action AS (
             ROW_NUMBER() OVER (
                 PARTITION BY fdt.uniprot_accession
                 ORDER BY
-                    COALESCE(d.max_phase, -1) DESC,
+                    COALESCE(fdt.target_max_phase, -1) DESC,
                     CASE WHEN fdt.action_type IS NOT NULL THEN 0 ELSE 1 END ASC,
                     fdt.chembl_id ASC,
                     fdt.action_type ASC
@@ -55,7 +55,7 @@ drugged_targets AS (
     FROM {{ ref('fact_drug_target_disease') }} fdt
     INNER JOIN {{ ref('dim_drug') }} d
         ON fdt.chembl_id = d.chembl_id
-    WHERE d.max_phase >= 3
+    WHERE fdt.target_max_phase >= 3
 ),
 nearest_drugged AS (
     SELECT

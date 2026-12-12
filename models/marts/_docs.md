@@ -23,6 +23,10 @@ Source-by-source detail (URLs, license, refresh cadence, gotchas) lives in
 design rationale lives in
 [`ARCHITECTURE.md`](https://github.com/RM3006/unseen-human/blob/main/ARCHITECTURE.md).
 
+**Scope & non-clinical boundary**: Unseen Human is strictly a preclinical target-discovery
+and educational research workbench built on public databases; it is not intended for
+clinical diagnosis, patient variant interpretation, or medical advice.
+
 **About the numbers on this site**: this site is generated from CI's zero-row Bronze
 fixtures, not the production warehouse, so no MotherDuck credentials are ever loaded
 into the workflow that publishes it. Column names, types, descriptions, and lineage

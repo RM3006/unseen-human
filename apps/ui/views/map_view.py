@@ -91,8 +91,9 @@ _TABLE_METRIC_GLOSSARY: tuple[primitives.LegendGuideItem, ...] = (
     primitives.LegendGuideItem(
         "Organ Focus (Tau, 0-1)",
         (
-            "0.0 = active in nearly every organ; 1.0 = restricted to one organ "
-            "(higher = fewer side effects)."
+            "0.0 = broadly expressed across organs; 1.0 = restricted to one organ. "
+            "Narrow expression can lower multi-organ risk, unless that organ is vital "
+            "(heart, brain, liver, kidney, lung, bone marrow) or the protein is secreted."
         ),
     ),
     primitives.LegendGuideItem(
@@ -195,8 +196,10 @@ def _clinical_phase_label(max_phase: Any) -> str:
         return "Approved (Phase 4)"
     if phase == 3:
         return "Late Clinical (Phase 3)"
-    if phase >= 0:
+    if phase >= 1:
         return "Early Clinical (Phase 1-2)"
+    if phase == 0:
+        return "Preclinical / Phase 0"
     return "Untapped (No Clinical Drug)"
 
 
@@ -256,6 +259,7 @@ def _categorize_overlay(
     elif color_by == "Clinical Drug Phase":
         ordered_labels = [
             "Untapped (No Clinical Drug)",
+            "Preclinical / Phase 0",
             "Early Clinical (Phase 1-2)",
             "Late Clinical (Phase 3)",
             "Approved (Phase 4)",
@@ -415,6 +419,11 @@ def overlay_legend_guide(
                 theme.SEMANTIC.protein,
             ),
             (
+                "Preclinical / Phase 0",
+                "Preclinical, IND, or exploratory Phase 0 compounds only (not yet Phase 1).",
+                theme.CHROME.ink_muted,
+            ),
+            (
                 "Untapped (No Clinical Drug)",
                 "Zero clinical medicines currently target this protein.",
                 theme.SEMANTIC.null_gray,
@@ -457,7 +466,10 @@ def overlay_legend_guide(
             (
                 primitives.LegendGuideItem(
                     "High Focus (0.80 to 1.0)",
-                    "Concentrated in one organ (e.g., Insulin in pancreas) - fewer side effects.",
+                    (
+                        "Concentrated in one organ (narrow expression can reduce multi-organ "
+                        "risk, unless that organ is vital or the protein is secreted)."
+                    ),
                     theme.CHROME.ink_primary,
                     count_label=f"{n_high:,}" if rows else None,
                 ),
@@ -1181,8 +1193,9 @@ def _render_map_workbench(
             step=5,
             key="uh_nb_k",
             help=(
-                "Choose a smaller radius (15-30) for tight protein families or a wider radius "
-                "(75-150) for broader superfamilies."
+                "Selects nearest neighbors in 2D UMAP visual proximity (not exact 1,280-dim "
+                "ESM-2 cosine distance): smaller radius (15-30) for tight islands, wider "
+                "(75-150) for broader local neighborhoods."
             ),
         )
 
@@ -1265,8 +1278,9 @@ def _render_map_workbench(
         )
         enriched = enrichment.compute_cluster_enrichment(all_points, cluster_rows, field=axis_field)
         st.caption(
-            f"{cluster_source_label} compared against all {len(all_points):,} human proteins "
-            "(only traits with at least 3 proteins shown)."
+            f"{cluster_source_label} compared against annotated proteins across all "
+            f"{len(all_points):,} human proteins (at least 3 hits shown; exploratory "
+            "unadjusted fold-enrichment ratios without p-value or multiple-testing correction)."
         )
         if enriched:
             st.plotly_chart(  # pyright: ignore[reportUnknownMemberType]

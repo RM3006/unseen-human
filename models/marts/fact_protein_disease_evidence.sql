@@ -24,7 +24,7 @@ SELECT
                 WHEN a.datasource_id IN (
                     'gwas_credible_sets', 'eva', 'clingen', 'gene_burden',
                     'genomics_england', 'orphanet', 'uniprot_variants',
-                    'gene2phenotype'
+                    'uniprot_literature', 'gene2phenotype'
                 ) THEN a.association_score
             END
         ) AS DECIMAL(10, 6)
@@ -73,7 +73,7 @@ SELECT
     CAST(
         MAX(
             CASE
-                WHEN a.datasource_id IN ('europepmc', 'uniprot_literature')
+                WHEN a.datasource_id = 'europepmc'
                 THEN a.association_score
             END
         ) AS DECIMAL(10, 6)

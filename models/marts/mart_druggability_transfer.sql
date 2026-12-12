@@ -12,8 +12,8 @@
 WITH candidate_drug_status AS (
     SELECT
         fdt.uniprot_accession,
-        COUNT(DISTINCT CASE WHEN d.max_phase >= 3 THEN fdt.chembl_id END) AS total_drugs_phase3plus,
-        MAX(d.max_phase)                                                  AS max_drug_phase
+        COUNT(DISTINCT CASE WHEN fdt.target_max_phase >= 3 THEN fdt.chembl_id END) AS total_drugs_phase3plus,
+        MAX(fdt.target_max_phase)                                                  AS max_drug_phase
     FROM {{ ref('fact_drug_target_disease') }} fdt
     INNER JOIN {{ ref('dim_drug') }} d
         ON fdt.chembl_id = d.chembl_id
@@ -54,7 +54,7 @@ sm_drugged_pairs AS (
         fdt.uniprot_accession,
         fdt.chembl_id,
         d.drug_name,
-        d.max_phase,
+        MAX(fdt.target_max_phase)    AS max_phase,
         d.modality,
         MIN(fdt.mechanism_of_action) AS mechanism_of_action,
         MIN(fdt.action_type)         AS action_type,
@@ -67,13 +67,12 @@ sm_drugged_pairs AS (
         ON fdt.chembl_id = dtp.chembl_id
        AND fdt.uniprot_accession = dtp.uniprot_accession
     WHERE d.modality = 'Small molecule'
-      AND d.max_phase >= 3
+      AND fdt.target_max_phase >= 3
       AND NOT COALESCE(d.has_been_withdrawn, FALSE)
     GROUP BY
         fdt.uniprot_accession,
         fdt.chembl_id,
         d.drug_name,
-        d.max_phase,
         d.modality
 ),
 sm_drugged_ranked AS (
@@ -100,9 +99,9 @@ top_disease_per_protein AS (
         pd.efo_id                                        AS top_efo_id,
         dd.disease_name                                  AS top_disease_name,
         dd.therapeutic_area                              AS top_therapeutic_area,
-        CAST(pd.overall_score AS DOUBLE)                 AS max_overall_score,
-        CAST(COALESCE(ev.genetic_score, 0.0) AS DOUBLE)  AS max_genetic_score,
-        CAST(COALESCE(ev.somatic_score, 0.0) AS DOUBLE)  AS max_somatic_score,
+        CAST(pd.overall_score AS DOUBLE) AS max_overall_score,
+        CAST(ev.genetic_score AS DOUBLE) AS max_genetic_score,
+        CAST(ev.somatic_score AS DOUBLE) AS max_somatic_score,
         ROW_NUMBER() OVER (
             PARTITION BY pd.uniprot_accession
             ORDER BY
@@ -150,6 +149,7 @@ undrugged_candidates AS (
         p.has_safety_liability,
         CASE
             WHEN cds.max_drug_phase IS NULL THEN 'Undrugged'
+            WHEN cds.max_drug_phase = 0      THEN 'Preclinical / Early Ph1'
             ELSE 'Early Clinical (Ph1-2)'
         END AS candidate_clinical_status,
         COALESCE(ef.was_truncated, FALSE) AS candidate_was_truncated,

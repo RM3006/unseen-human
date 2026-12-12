@@ -567,17 +567,17 @@ def _render_tab_benchmark() -> None:
                 value=primitives.fmt_number(med_row["roc_auc"] if med_row else None, decimals=3),
                 caption=f"{len(per_gene):,} qualifying genes",
                 help_text=(
-                    "Median within-gene ROC-AUC across genes with sufficient pathogenic "
-                    "and benign 2+ star variants."
+                    "Median within-gene ROC-AUC across genes with >= 10 pathogenic and "
+                    ">= 10 benign 1+ star ClinVar missense variants."
                 ),
             ),
             primitives.KpiItem(
                 label="Per-Gene Mean ROC-AUC",
                 value=primitives.fmt_number(mean_row["roc_auc"] if mean_row else None, decimals=3),
-                caption="Macro-averaged across genes",
+                caption="Macro-averaged across genes (1+ star)",
                 help_text=(
-                    "Unweighted mean within-gene ROC-AUC preventing high-volume genes "
-                    "from dominating."
+                    "Unweighted mean within-gene ROC-AUC across qualifying 1+ star genes, "
+                    "preventing high-volume genes from dominating."
                 ),
             ),
         ]
@@ -868,9 +868,8 @@ def _render_tab_llm_audit() -> None:
     primitives.disclosure_note(
         "Same-Model Judge Caveat: Faithfulness auditing used the same LLM family as generation, "
         "which can under-report subtle hallucinations compared with domain-expert review. "
-        "Explore a Protein therefore pairs every plain-English summary with an expandable "
-        "authoritative UniProt technical reference drawer and full raw text in Expert "
-        "Evidence Mode.",
+        "Explore a Protein therefore labels every plain-English summary as AI-rewritten and "
+        "pairs it with an expandable verbatim UniProt technical reference drawer.",
         label="Evaluation Methodology Caveat",
     )
 

@@ -20,21 +20,39 @@ disease_counts AS (
 drug_summary AS (
     SELECT
         fdt.uniprot_accession,
-        COUNT(DISTINCT CASE WHEN d.max_phase >= 3 THEN fdt.chembl_id END) AS total_drugs_phase3plus,
-        MAX(d.max_phase)                                                  AS max_drug_phase
+        COUNT(DISTINCT CASE WHEN fdt.target_max_phase >= 3 THEN fdt.chembl_id END) AS total_drugs_phase3plus,
+        MAX(fdt.target_max_phase)                                                  AS max_drug_phase
     FROM {{ ref('fact_drug_target_disease') }} fdt
     INNER JOIN {{ ref('dim_drug') }} d
         ON fdt.chembl_id = d.chembl_id
     GROUP BY fdt.uniprot_accession
 ),
-top_pathway AS (
+top_pathway_counts AS (
     SELECT
         uniprot_accession,
-        ARG_MIN(top_level_pathway_name, top_level_reactome_id) AS top_pathway_name
+        top_level_reactome_id,
+        ANY_VALUE(top_level_pathway_name) AS top_level_pathway_name,
+        COUNT(*)                          AS n_child_pathways
     FROM {{ ref('fact_pathway_membership') }}
     WHERE top_level_pathway_name IS NOT NULL
       AND top_level_reactome_id IS NOT NULL
-    GROUP BY uniprot_accession
+    GROUP BY uniprot_accession, top_level_reactome_id
+),
+top_pathway AS (
+    SELECT
+        uniprot_accession,
+        top_level_pathway_name AS top_pathway_name
+    FROM (
+        SELECT
+            uniprot_accession,
+            top_level_pathway_name,
+            ROW_NUMBER() OVER (
+                PARTITION BY uniprot_accession
+                ORDER BY n_child_pathways DESC, top_level_reactome_id ASC
+            ) AS rn
+        FROM top_pathway_counts
+    )
+    WHERE rn = 1
 )
 
 SELECT

@@ -190,9 +190,10 @@ def test_body_map_aggregation_and_clinical_pipeline(
     ):
         assert f"background:{swatch_hex}" in viewer_html
     assert "Very high (&gt;90)" in viewer_html
-    assert "Disordered (&lt;50)" in viewer_html
-    assert "best for drug pockets" in viewer_html
-    assert "Loose, wiggly ribbon" in viewer_html
+    assert "Very low (&lt;50)" in viewer_html
+    assert "does not guarantee a drug pocket" in viewer_html
+    assert "intrinsically disordered in isolation" in viewer_html
+    assert "best for drug pockets" not in viewer_html
 
     # 5. Verify graphical Step 2 drill-down builders and HTML escaping.
     med_cards = protein.build_medicine_cards(

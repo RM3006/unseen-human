@@ -43,10 +43,8 @@ def compute_cluster_enrichment(
     min_count: int = MIN_CLUSTER_CATEGORY_COUNT,
     top_n: int = 12,
 ) -> list[EnrichmentRow]:
-    """Compute fold-enrichment vs. proteome background for ``field`` (gated n >= 3)."""
-    n_bg = len(background_rows)
-    n_sel = len(selected_rows)
-    if n_bg == 0 or n_sel == 0:
+    """Compute fold-enrichment over annotated proteins vs. proteome background (gated n >= 3)."""
+    if not background_rows or not selected_rows:
         return []
 
     # 1. Count non-null category occurrences across full proteome and selected cluster.
@@ -62,7 +60,13 @@ def compute_cluster_enrichment(
         if cat is not None:
             sel_counts[cat] += 1
 
-    # 2. Compute fold enrichment strictly for categories with at least min_count hits.
+    # 2. Use annotated (non-null) denominators so unmapped rows do not bias enrichment rates.
+    n_bg = sum(bg_counts.values())
+    n_sel = sum(sel_counts.values())
+    if n_bg == 0 or n_sel == 0:
+        return []
+
+    # 3. Compute fold enrichment strictly for categories with at least min_count hits.
     results: list[EnrichmentRow] = []
     for cat, k in sel_counts.items():
         if k < min_count:

@@ -30,6 +30,7 @@ drugs_exploded AS (
         UNNEST(disease_ids).diseaseId AS efo_id,
         CASE max_clinical_stage_raw
             WHEN 'APPROVAL'      THEN 4
+            WHEN 'PREAPPROVAL'   THEN 3
             WHEN 'PHASE_3'       THEN 3
             WHEN 'PHASE_2_3'     THEN 2
             WHEN 'PHASE_2'       THEN 2
@@ -37,7 +38,6 @@ drugs_exploded AS (
             WHEN 'PHASE_1'       THEN 1
             WHEN 'EARLY_PHASE_1' THEN 0
             WHEN 'IND'           THEN 0
-            WHEN 'PREAPPROVAL'   THEN 0
             WHEN 'PRECLINICAL'   THEN 0
             WHEN 'UNKNOWN'       THEN NULL
         END AS target_max_phase

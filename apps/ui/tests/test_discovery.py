@@ -198,7 +198,7 @@ def test_priority_score_null_renormalization_and_rounding() -> None:
 
 
 def test_loeuf_clipping_safety_penalty_and_vital_organ_tau() -> None:
-    # 1. Verify LOEUF > 1.5 clips to 1.0 and vital-organ Tau attenuates by 0.75.
+    # 1. Verify noisy-OR genetics, LOEUF > 1.5 clip, and vital-organ Tau attenuation (0.25).
     row = {
         "genetic_score": Decimal("0.50"),
         "somatic_score": Decimal("0.20"),
@@ -215,9 +215,9 @@ def test_loeuf_clipping_safety_penalty_and_vital_organ_tau() -> None:
     }
     weights = scoring.PriorityWeights()
     clean = scoring.compute_priority_breakdown(row, weights)
-    assert clean.evidence_score == 0.70
+    assert clean.evidence_score == 0.60
     assert clean.safety_score == 1.00
-    assert clean.specificity_score == 0.60
+    assert clean.specificity_score == 0.20
     assert clean.tractability_score == 0.55
 
     # 2. Verify Open Targets safety liability halves the LOEUF safety component.

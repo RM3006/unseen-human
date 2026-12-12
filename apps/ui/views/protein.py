@@ -64,18 +64,18 @@ def _load_pipeline(accession: str, efo_id: str) -> dict[str, Any]:
     return data.fetch_disease_clinical_pipeline(state.get_conn(), accession, efo_id)
 
 
-def phase_display_label(max_phase: Any) -> str:
+def phase_display_label(max_phase: Any, *, none_label: str = "Untapped (No drug)") -> str:
     """Format numeric Open Targets clinical trial phase cleanly using unified phase labels."""
     if max_phase is None:
-        return "Untapped (No drug)"
-    phase = max(1, min(4, int(max_phase)))
+        return none_label
+    phase = max(0, min(4, int(max_phase)))
     return theme.DRUG_PHASE_STYLES[phase][0]
 
 
 def build_clinical_pipeline_stages(
     drugs: Sequence[Mapping[str, Any]],
 ) -> list[primitives.PipelineStage]:
-    """Bucket a protein's medicines into a 4-stage Clinical Trial Pipeline ladder."""
+    """Bucket a protein's clinical-trial medicines into a 4-stage human trial ladder."""
     buckets: dict[int, list[str]] = {1: [], 2: [], 3: [], 4: []}
     for drug in drugs:
         raw_phase = drug.get("target_max_phase")
@@ -83,7 +83,10 @@ def build_clinical_pipeline_stages(
             raw_phase = drug.get("max_phase")
         if raw_phase is None:
             continue
-        phase = max(1, min(4, int(raw_phase)))
+        phase = int(raw_phase)
+        if phase < 1:
+            continue
+        phase = min(4, phase)
         name = primitives.fmt_value(drug.get("drug_name") or drug.get("chembl_id"))
         if name not in buckets[phase]:
             buckets[phase].append(name)
@@ -161,7 +164,7 @@ def build_medicine_cards(drugs: Sequence[Mapping[str, Any]]) -> list[primitives.
         raw_phase = d.get("target_max_phase")
         if raw_phase is None:
             raw_phase = d.get("max_phase")
-        phase = int(raw_phase) if raw_phase is not None else 0
+        phase = int(raw_phase) if raw_phase is not None else -1
         safety_lbl: str | None = None
         safety_tone: primitives.BadgeTone = "neutral"
         if d.get("has_been_withdrawn"):
@@ -171,7 +174,7 @@ def build_medicine_cards(drugs: Sequence[Mapping[str, Any]]) -> list[primitives.
         cards.append(
             primitives.MedicineCard(
                 name=primitives.fmt_value(d.get("drug_name") or d.get("chembl_id")),
-                stage_label=phase_display_label(raw_phase),
+                stage_label=phase_display_label(raw_phase, none_label="Unknown Phase"),
                 phase=phase,
                 modality=primitives.fmt_value(d.get("modality")),
                 action=primitives.fmt_value(d.get("action_type")),
@@ -393,10 +396,12 @@ def _render_orientation_kpis(profile: Mapping[str, Any], *, height_px: int = 495
                 accent_hex=theme.SEMANTIC.disease,
             ),
             primitives.KpiItem(
-                label="Most Active Organ",
+                label="Top Expression Organ (mRNA)",
                 value=top_organ_display,
-                caption="Highest consensus RNA activity in body (see Step 3)",
-                help_text="Organ with highest consensus RNA activity in the Human Protein Atlas.",
+                caption="Highest bulk mRNA expression in HPA (see Step 3)",
+                help_text=(
+                    "Organ with highest consensus bulk mRNA expression in the Human Protein Atlas."
+                ),
                 accent_hex=theme.SEMANTIC.protein,
             ),
         ],
@@ -448,9 +453,10 @@ def _render_step3_body_organs(accession: str, tissues: Sequence[Mapping[str, Any
             ),
         ],
         note=(
-            "What is nTPM? Normalized Transcripts Per Million measures how actively cells in each "
-            "healthy organ read this protein's genetic recipe (0 = off, 1-10 = low, 10-50 = "
-            "moderate, 50+ = high activity)."
+            "What is nTPM? Normalized Transcripts Per Million measures bulk mRNA expression "
+            "across healthy organs (0 = off, 1-10 = low, 10-50 = moderate, 50+ = high). "
+            "Note: bulk mRNA does not always equal protein abundance, and secreted proteins "
+            "(like insulin) are made in one organ but act systemically."
         ),
     )
 
@@ -695,26 +701,47 @@ def _render_step5_medicines_and_trials(
         )
         return
 
-    # 1. Show 4-phase proportional bar and matching 4-phase KPI cards in unified colors.
+    # 1. Show clinical-stage proportional bar and 4-stage human trial ladder (no Phase 0 coercion).
     all_cards = build_medicine_cards(drugs)
     n_total = len(all_cards)
     phase_counts = {
         4: sum(1 for c in all_cards if c.phase >= 4),
         3: sum(1 for c in all_cards if c.phase == 3),
         2: sum(1 for c in all_cards if c.phase == 2),
-        1: sum(1 for c in all_cards if c.phase <= 1),
+        1: sum(1 for c in all_cards if c.phase == 1),
+        0: sum(1 for c in all_cards if c.phase == 0),
+        -1: sum(1 for c in all_cards if c.phase < 0),
     }
+    bar_segments = [
+        primitives.BarSegment(
+            theme.DRUG_PHASE_STYLES[p][0],
+            phase_counts[p],
+            phase_counts[p] / n_total * 100.0,
+            theme.DRUG_PHASE_STYLES[p][1],
+        )
+        for p in (4, 3, 2, 1)
+    ]
+    if phase_counts[0] > 0:
+        bar_segments.append(
+            primitives.BarSegment(
+                theme.DRUG_PHASE_STYLES[0][0],
+                phase_counts[0],
+                phase_counts[0] / n_total * 100.0,
+                theme.DRUG_PHASE_STYLES[0][1],
+            )
+        )
+    if phase_counts[-1] > 0:
+        bar_segments.append(
+            primitives.BarSegment(
+                "Unknown Phase",
+                phase_counts[-1],
+                phase_counts[-1] / n_total * 100.0,
+                theme.SEMANTIC.null_gray,
+            )
+        )
     primitives.proportional_bar(
         f"Clinical Development Stages ({n_total:,} Medicines Targeting {gene})",
-        [
-            primitives.BarSegment(
-                theme.DRUG_PHASE_STYLES[p][0],
-                phase_counts[p],
-                phase_counts[p] / n_total * 100.0,
-                theme.DRUG_PHASE_STYLES[p][1],
-            )
-            for p in (4, 3, 2, 1)
-        ],
+        bar_segments,
     )
     primitives.clinical_pipeline(build_clinical_pipeline_stages(drugs))
 
@@ -722,8 +749,11 @@ def _render_step5_medicines_and_trials(
     active_drugs: Sequence[Mapping[str, Any]] = drugs
     history_rows: list[dict[str, Any]] = []
     filter_note: str | None = None
-    phase_options = [theme.DRUG_PHASE_STYLES[p][0] for p in (4, 3, 2, 1)]
-    label_to_phase = {theme.DRUG_PHASE_STYLES[p][0]: p for p in (4, 3, 2, 1)}
+    phase_options = [theme.DRUG_PHASE_STYLES[p][0] for p in (4, 3, 2, 1, 0)]
+    label_to_phase: dict[str, int] = {theme.DRUG_PHASE_STYLES[p][0]: p for p in (4, 3, 2, 1, 0)}
+    if phase_counts[-1] > 0:
+        phase_options.append("Unknown Phase")
+        label_to_phase["Unknown Phase"] = -1
 
     c_ind, c_phase = st.columns([1.35, 1.25], gap="medium", vertical_alignment="bottom")
     with c_ind:
@@ -792,7 +822,9 @@ def _render_step5_medicines_and_trials(
     filtered = build_medicine_cards(active_drugs)
     if selected_phase_labels:
         allowed_phases = {label_to_phase[lbl] for lbl in selected_phase_labels}
-        filtered = [c for c in filtered if max(1, min(4, c.phase)) in allowed_phases]
+        filtered = [
+            c for c in filtered if (min(4, c.phase) if c.phase >= 0 else -1) in allowed_phases
+        ]
 
     med_expand_key = f"prot_med_show_all_{acc}"
     show_all = bool(st.session_state.get(med_expand_key, False))
@@ -835,7 +867,7 @@ def render() -> None:
     name = primitives.fmt_value(profile.get("protein_name"))
     seq_len = int(profile.get("sequence_length") or 0)
 
-    # 1. Step 1 - What It Does (plain English primary, no provenance caption per user spec).
+    # 1. Step 1 - What It Does (plain-English AI rewrite paired with verbatim UniProt reference).
     primitives.chapter_spacer()
     primitives.section_eyebrow(
         f"Step 1 - What It Does | {accession} | "
@@ -843,6 +875,10 @@ def render() -> None:
     )
     st.header(f"{gene} - {name}")
     primitives.lead_text(primitives.fmt_value(profile.get("function_friendly")))
+    st.caption(
+        "Plain-English summary rewritten by AI from UniProt (93% audited faithfulness; "
+        "expand below for verbatim UniProt reference)."
+    )
 
     with st.expander("Read technical UniProt reference (scientific wording)", expanded=False):
         st.write(primitives.fmt_value(profile.get("function_raw")))
@@ -862,13 +898,13 @@ def render() -> None:
     with c_stats:
         _render_orientation_kpis(profile)
 
-    # 3. Step 3 - Where It Works in the Body (nTPM guide, interactive silhouette, organ meters).
+    # 3. Step 3 - Organ Expression Profile (bulk mRNA nTPM guide, silhouette, organ meters).
     primitives.chapter_spacer()
-    primitives.section_eyebrow("Step 3 - Where It Works in the Body")
-    st.header("Where in the human body this protein is most active")
+    primitives.section_eyebrow("Step 3 - Organ Expression Profile (Bulk mRNA)")
+    st.header("Where this gene is expressed across organs (bulk mRNA)")
     primitives.lead_text(
-        "See how broadly this protein is switched on across healthy human tissues, then "
-        "highlight any organ on the anatomical silhouette to inspect its activity."
+        "See how broadly this gene's mRNA is expressed across healthy human tissues, then "
+        "highlight any organ on the anatomical silhouette to inspect its consensus nTPM level."
     )
     _render_step3_body_organs(accession, tissues)
 
@@ -877,8 +913,9 @@ def render() -> None:
     primitives.section_eyebrow("Step 4 - Linked Diseases")
     st.header("Diseases linked to this protein")
     primitives.lead_text(
-        "Stronger crimson bars indicate higher combined genetic, clinical, and functional "
-        "evidence linking this protein to a human condition in Open Targets."
+        "Stronger crimson bars indicate higher combined Open Targets evidence (genetics, "
+        "clinical drugs, pathways, expression, and literature). Association does not prove "
+        "causality."
     )
     _render_step4_linked_diseases(profile, diseases)
 
@@ -887,7 +924,13 @@ def render() -> None:
     primitives.section_eyebrow("Step 5 - Existing Medicines & Clinical Trials")
     st.header("Medicines and clinical trial progress")
     primitives.lead_text(
-        "Track how far existing drugs targeting this protein have progressed through human "
-        "clinical trials, from Phase 1 safety studies to full regulatory approval."
+        "Track the highest clinical trial phase reached by drugs targeting this protein in "
+        "Open Targets, from Phase 1 safety studies to regulatory approval (including "
+        "completed, active, or discontinued programs)."
     )
     _render_step5_medicines_and_trials(profile, drugs, diseases)
+    primitives.disclosure_note(
+        "Preclinical research and educational workbench built on public databases. "
+        "Not intended for clinical diagnosis or medical advice.",
+        label="Research Scope",
+    )

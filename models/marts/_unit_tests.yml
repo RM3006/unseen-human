@@ -226,6 +226,7 @@ unit_tests:
           - {ensembl_gene_id: "ENS1", efo_id: "EFO_1", datasource_id: "crispr_screen", association_score: 0.60}
           - {ensembl_gene_id: "ENS1", efo_id: "EFO_1", datasource_id: "expression_atlas", association_score: 0.25}
           - {ensembl_gene_id: "ENS1", efo_id: "EFO_1", datasource_id: "uniprot_literature", association_score: 0.50}
+          - {ensembl_gene_id: "ENS1", efo_id: "EFO_1", datasource_id: "europepmc", association_score: 0.35}
           - {ensembl_gene_id: "ENS1", efo_id: "EFO_1", datasource_id: "reactome", association_score: 0.40}
           - {ensembl_gene_id: "ENS1", efo_id: "EFO_LOW", datasource_id: "europepmc", association_score: 0.02}
       - input: ref('stg_ot_targets')
@@ -236,7 +237,7 @@ unit_tests:
           - {uniprot_accession: "P01308", efo_id: "EFO_1"}
     expect:
       rows:
-        - {uniprot_accession: "P01308", efo_id: "EFO_1", genetic_score: 0.80, somatic_score: null, known_drug_score: null, functional_score: 0.60, animal_model_score: 0.70, rna_score: 0.25, literature_score: 0.50, pathway_score: 0.40}
+        - {uniprot_accession: "P01308", efo_id: "EFO_1", genetic_score: 0.80, somatic_score: null, known_drug_score: null, functional_score: 0.60, animal_model_score: 0.70, rna_score: 0.25, literature_score: 0.35, pathway_score: 0.40}
 
   - name: test_mart_variant_benchmark_auc_math
     description: >
@@ -292,10 +293,10 @@ unit_tests:
           - {uniprot_accession: "P_UND", efo_id: "EFO_1", genetic_score: 0.50, somatic_score: 0.0}
       - input: ref('fact_drug_target_disease')
         rows:
-          - {chembl_id: "CHEMBL1", uniprot_accession: "P_DRG", efo_id: "EFO_1", mechanism_of_action: "Kinase inhibitor", action_type: "INHIBITOR"}
-          - {chembl_id: "CHEMBL2", uniprot_accession: "P_DRG", efo_id: "EFO_1", mechanism_of_action: "Weaker inhibitor", action_type: "MODULATOR"}
-          - {chembl_id: "CHEMBL_AB", uniprot_accession: "P_AB", efo_id: "EFO_1", mechanism_of_action: "Antibody", action_type: "BLOCKER"}
-          - {chembl_id: "CHEMBL_W", uniprot_accession: "P_WITH", efo_id: "EFO_1", mechanism_of_action: "Withdrawn", action_type: "INHIBITOR"}
+          - {chembl_id: "CHEMBL1", uniprot_accession: "P_DRG", efo_id: "EFO_1", target_max_phase: 4, mechanism_of_action: "Kinase inhibitor", action_type: "INHIBITOR"}
+          - {chembl_id: "CHEMBL2", uniprot_accession: "P_DRG", efo_id: "EFO_1", target_max_phase: 4, mechanism_of_action: "Weaker inhibitor", action_type: "MODULATOR"}
+          - {chembl_id: "CHEMBL_AB", uniprot_accession: "P_AB", efo_id: "EFO_1", target_max_phase: 4, mechanism_of_action: "Antibody", action_type: "BLOCKER"}
+          - {chembl_id: "CHEMBL_W", uniprot_accession: "P_WITH", efo_id: "EFO_1", target_max_phase: 4, mechanism_of_action: "Withdrawn", action_type: "INHIBITOR"}
       - input: ref('dim_drug')
         rows:
           - {chembl_id: "CHEMBL1", drug_name: "Imatinib", max_phase: 4, modality: "Small molecule", has_been_withdrawn: false}
