@@ -91,6 +91,7 @@ class TypographyTokens:
     mono_stack: str = 'ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace'
     base_size_px: int = 14
     h1_size_px: int = 28
+    brand_title_size_px: int = 32
     h2_size_px: int = 18
     h3_size_px: int = 15
     kpi_size_px: int = 24
@@ -102,9 +103,9 @@ class TypographyTokens:
 class SpacingTokens:
     """4px and 8px spacing scale plus centered editorial width and density ceilings."""
 
-    page_pad_top_px: int = 72
+    page_pad_top_px: int = 40
     page_pad_x_css: str = "clamp(24px, 4vw, 56px)"
-    content_max_width_px: int = 1260
+    content_max_width_px: int = 1400
     prose_max_width_px: int = 720
     section_gap_px: int = 48
     grid_gap_px: int = 16
@@ -392,8 +393,8 @@ _CSS_RULES: tuple[str, ...] = (
         "{ margin-top: 0 !important; margin-bottom: 0 !important; } "
         ".uh-brand-lockup { display: inline-flex; align-items: baseline; "
         "gap: 10px; white-space: nowrap; line-height: 1.2; padding: 4px 0; } "
-        f".uh-brand-title {{ font-size: 15px; font-weight: 600; "
-        f"letter-spacing: -0.015em; color: {CHROME.ink_primary}; }} "
+        f".uh-brand-title {{ font-size: {TYPOGRAPHY.brand_title_size_px}px; font-weight: 700; "
+        f"letter-spacing: -0.025em; color: {CHROME.ink_primary}; }} "
         f".uh-brand-sub {{ font-size: {TYPOGRAPHY.eyebrow_size_px}px; font-weight: 600; "
         f"letter-spacing: 0.06em; text-transform: uppercase; color: {CHROME.ink_muted}; }}"
     ),

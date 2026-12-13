@@ -27,7 +27,7 @@ metricValueFontWeight = 600
 
 baseRadius = "8px"
 buttonRadius = "8px"
-paddingTop = "72px"
+paddingTop = "40px"
 showWidgetBorder = false
 showSidebarBorder = false
 
